@@ -89,6 +89,8 @@ label.chk{display:flex;gap:8px;align-items:center;margin:10px 0;color:#c9ced8}
 #param input[type=range]{width:100%;accent-color:#ff9f1a;height:28px}
 #param button{height:34px;padding:0 14px}
 #multi{bottom:auto;top:46px}
+.orow.in{margin-left:14px}.orow.grp{background:#20252e}.orow.grp .nm{font-weight:600}#exScope{width:100%;height:40px;background:#232832;color:#e8ebf1;border:1px solid #333a46;border-radius:10px;padding:0 10px;font-size:15px;margin:2px 0 8px}
+#drawer.uv{max-height:min(60dvh,500px)}#uvc{display:block;width:100%;height:min(40vw,170px);background:#101318;border:1px solid #2b303a;border-radius:10px;touch-action:none;margin-bottom:8px}.grid.g4{grid-template-columns:repeat(4,1fr)}
 </style></head><body>
 <div id="app">
   <div id="top">
@@ -115,6 +117,16 @@ label.chk{display:flex;gap:8px;align-items:center;margin:10px 0;color:#c9ced8}
       <div class="sub">Magnétisme</div>
       <div class="srow"><button id="snapB">Aimant</button><button id="snapS" data-step="move">Pas 0.05 m</button><button id="snapR" data-step="rot">15°</button></div>
     </div>
+    <div class="pane" id="p_uv" hidden>
+      <h4><span id="uvInfo">UV</span><button data-uv="checker" style="height:32px">▦ Damier 3D</button></h4>
+      <canvas id="uvc"></canvas>
+      <div class="grid g4" id="uvGrid">
+        <button data-uv="unwrap" class="hot"><i>🗺</i>Déplier</button><button data-uv="pack"><i>⊞</i>Empaqueter</button><button data-uv="norm"><i>⤢</i>Normaliser</button><button data-uv="clear"><i>✕</i>Effacer UV</button>
+        <button data-uv="all"><i>▣</i>Tout sél.</button><button data-uv="rot"><i>⟳</i>90°</button><button data-uv="big"><i>＋</i>Agrandir</button><button data-uv="small"><i>－</i>Réduire</button>
+        <button data-uv="fu"><i>⇋</i>Miroir U</button><button data-uv="fv"><i>⇅</i>Miroir V</button>
+      </div>
+      <div class="help">Coupures : mode Arête → « Marquer coupure » (rouge) ou « Coutures auto ». Touche un îlot pour le sélectionner (Multi = plusieurs), glisse pour le déplacer.</div>
+    </div>
     <div class="pane" id="p_view" hidden>
       <h4>Affichage</h4>
       <div class="grid">
@@ -130,18 +142,19 @@ label.chk{display:flex;gap:8px;align-items:center;margin:10px 0;color:#c9ced8}
   </div>
   <div id="modes"><div class="seg" style="max-width:none;margin:0"><button data-mode="obj">Objet</button><button data-mode="vert">Sommet</button><button data-mode="edge">Arête</button><button data-mode="face">Face</button></div></div>
   <div id="tabs">
-    <button data-tab="obj"><i>☰</i>Objets</button><button data-tab="edit"><i>✎</i>Édition</button><button data-tab="xform"><i>✥</i>Transf.</button><button data-tab="view"><i>◉</i>Vue</button><button data-tab="file"><i>▤</i>Fichier</button>
+    <button data-tab="obj"><i>☰</i>Objets</button><button data-tab="edit"><i>✎</i>Édition</button><button data-tab="xform"><i>✥</i>Transf.</button><button data-tab="uv"><i>🗺</i>UV</button><button data-tab="view"><i>◉</i>Vue</button><button data-tab="file"><i>▤</i>Fichier</button>
   </div>
   </div>
 <div id="veil" hidden></div>
 <div class="sheet" id="sAdd" hidden><h3>Ajouter une forme <button data-close>✕</button></h3><div id="primGrid"></div></div>
 <div class="sheet" id="sColor" hidden><h3>Couleur <button data-close>OK</button></h3><div id="palette"></div><input type="color" id="colorIn" value="#ff9f1a"></div>
 <div class="sheet" id="sObjects" hidden><h3>Objets <button data-close>✕</button></h3><div id="objList"></div></div>
+<div class="sheet" id="sGroup" hidden><h3>Groupe <button data-close>✕</button></h3><input type="text" id="gName" aria-label="Nom du groupe" placeholder="Nom du groupe"><div class="btns" id="gExisting" style="margin:6px 0"></div><div class="btns"><button id="gOk" class="on">Valider</button></div><div class="help">Les objets sélectionnés sont rangés dans ce groupe. Tu pourras exporter un seul groupe depuis « Exporter ».</div></div>
 <div class="sheet" id="sExport" hidden>
   <h3>Exporter le mesh <button data-close>✕</button></h3>
   <div class="fmts"><button data-fmt="fbx" class="on">FBX</button><button data-fmt="obj">OBJ</button><button data-fmt="glb">GLB</button></div>
   <input type="text" id="fname" value="prop" aria-label="Nom du fichier">
-  <label class="chk"><input type="checkbox" id="onlySel"> Objet sélectionné seulement</label><label class="chk"><input type="checkbox" id="pivotB" checked> Pivot à la base de chaque objet (FBX/GLB)</label><label class="chk"><input type="checkbox" id="inclHid"> Inclure les objets masqués</label>
+  <label class="sub" for="exScope">Que veux-tu exporter ?</label><select id="exScope"></select><label class="chk" id="grpRow"><input type="checkbox" id="grpB" checked> Garder les groupes (hiérarchie dans le fichier)</label><label class="chk"><input type="checkbox" id="pivotB" checked> Pivot à la base de chaque objet (FBX/GLB)</label><label class="chk"><input type="checkbox" id="inclHid"> Inclure les objets masqués</label>
   <div class="btns"><button id="dl" class="on">⬇ Télécharger</button><button id="sh">↗ Partager</button></div>
   <div class="btns" style="margin-top:6px"><button id="cp" style="height:36px">Copier (texte / base64)</button></div>
   <div id="exStatus"></div>
@@ -233,7 +246,7 @@ const MP = (() => {
 
   /* Triangulation en éventail + normales (plates ou lissées) */
   function triangulate(o) {
-    const pos = [], nor = [], triToFace = [];
+    const pos = [], nor = [], triToFace = [], uv = [], hasUV = !!(o.uv && o.uv.length === o.faces.length);
     let vn = null;
     if (o.smooth) {
       vn = o.verts.map(() => [0, 0, 0]);
@@ -243,11 +256,11 @@ const MP = (() => {
     o.faces.forEach((f, fi) => {
       const fn = vn ? null : norm3(faceNormal(o, f));
       for (let k = 1; k < f.length - 1; k++) {
-        [f[0], f[k], f[k + 1]].forEach(i => { pos.push(...o.verts[i]); nor.push(...(vn ? vn[i] : fn)); });
+        [0, k, k + 1].forEach(c => { const i = f[c]; pos.push(...o.verts[i]); nor.push(...(vn ? vn[i] : fn)); if (hasUV) uv.push(...o.uv[fi][c]); });
         triToFace.push(fi);
       }
     });
-    return { pos, nor, triToFace };
+    return { pos, nor, triToFace, uv: hasUV ? uv : null };
   }
 
   /* ---------- Opérations d'édition ---------- */
@@ -331,6 +344,7 @@ const MP = (() => {
     const c = JSON.parse(JSON.stringify(o));
     c.verts.forEach(v => { v[0] = -v[0]; });
     c.faces = c.faces.map(f => f.slice().reverse());
+    if (c.uv) c.uv = c.uv.map(f => f.slice().reverse());
     return c;
   }
   function growSelection(o, set) {
@@ -553,6 +567,153 @@ const MP = (() => {
     return [(mnx + mxx) / 2, mny, (mnz + mxz) / 2];
   }
 
+
+  /* ---------- UV : coutures, dépliage, empaquetage ---------- */
+  function topoSig(o) { let h = o.faces.length | 0; for (const f of o.faces) { h = (h * 31 + f.length) | 0; for (const i of f) h = (h * 31 + i + 1) | 0; } return h; }
+  function edgeFacesMap(o) { const m = new Map(); o.faces.forEach((f, fi) => f.forEach((a, i) => { const k = ek(a, f[(i + 1) % f.length]); if (!m.has(k)) m.set(k, []); m.get(k).push(fi); })); return m; }
+  function islandsOf(o, seamSet, ef) {
+    ef = ef || edgeFacesMap(o); const par = o.faces.map((_, i) => i);
+    const find = x => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+    ef.forEach((fs, k) => { if (fs.length >= 2 && !seamSet.has(k)) for (let i = 1; i < fs.length; i++) par[find(fs[i])] = find(fs[0]); });
+    const id = new Map(), out = o.faces.map((_, i) => { const r = find(i); if (!id.has(r)) id.set(r, id.size); return id.get(r); });
+    return { isl: out, count: id.size };
+  }
+  function autoSeams(o, angle = 66) {
+    const ef = edgeFacesMap(o), cosT = Math.cos(angle * Math.PI / 180), nr = o.faces.map(f => norm3(faceNormal(o, f))), seams = new Set();
+    ef.forEach((fs, k) => { if (fs.length > 2) seams.add(k); else if (fs.length === 2) { const a = nr[fs[0]], b = nr[fs[1]]; if (a[0] * b[0] + a[1] * b[1] + a[2] * b[2] < cosT) seams.add(k); } });
+    // îlots fermés (sphère, tore…) : découpe par axe dominant
+    const { isl, count } = islandsOf(o, seams, ef), closed = new Array(count).fill(true);
+    ef.forEach((fs, k) => { if (fs.length === 1 || seams.has(k)) fs.forEach(fi => { closed[isl[fi]] = false; }); });
+    const cl = o.faces.map((_, fi) => { const n = nr[fi], ax = Math.abs(n[0]) > Math.abs(n[1]) ? (Math.abs(n[0]) > Math.abs(n[2]) ? 0 : 2) : (Math.abs(n[1]) > Math.abs(n[2]) ? 1 : 2); return ax * 2 + (n[ax] >= 0 ? 1 : 0); });
+    ef.forEach((fs, k) => { if (fs.length === 2 && closed[isl[fs[0]]] && cl[fs[0]] !== cl[fs[1]]) seams.add(k); });
+    return [...seams];
+  }
+
+  function cutIslands(o, seamSet, ef, defectDeg = 25) { // coupes supplémentaires pour que chaque îlot soit un disque dépliable
+    const { isl, count } = islandsOf(o, seamSet, ef), extra = [], V = o.verts;
+    const dual = o.faces.map(() => []);
+    ef.forEach((fs, k) => { if (fs.length === 2 && !seamSet.has(k)) { dual[fs[0]].push([fs[1], k]); dual[fs[1]].push([fs[0], k]); } });
+    const seen = new Array(o.faces.length).fill(false), tree = new Set();
+    for (let s0 = 0; s0 < o.faces.length; s0++) {
+      if (seen[s0]) continue; seen[s0] = true; const q = [s0];
+      while (q.length) { const f = q.shift(); dual[f].forEach(([g, k]) => { if (!seen[g]) { seen[g] = true; tree.add(k); q.push(g); } }); }
+    }
+    const ang = new Map(), fixed = new Set();
+    o.faces.forEach((f, fi) => f.forEach((a, i) => {
+      const p = V[f[(i + f.length - 1) % f.length]], q = V[f[(i + 1) % f.length]], c = V[a];
+      const u = [p[0] - c[0], p[1] - c[1], p[2] - c[2]], w = [q[0] - c[0], q[1] - c[1], q[2] - c[2]], lu = Math.hypot(...u) || 1, lw = Math.hypot(...w) || 1;
+      const t = Math.acos(Math.max(-1, Math.min(1, (u[0] * w[0] + u[1] * w[1] + u[2] * w[2]) / (lu * lw))));
+      ang.set(a, (ang.get(a) || 0) + t);
+    }));
+    ef.forEach((fs, k) => { if (fs.length !== 2 || seamSet.has(k)) k.split(',').forEach(x => fixed.add(+x)); });
+    ang.forEach((sum, v) => { if (!fixed.has(v) && Math.abs(sum - Math.PI * 2) > defectDeg * Math.PI / 180) fixed.add(v); });
+    const Ec = new Set(); ef.forEach((fs, k) => { if (fs.length === 2 && !seamSet.has(k) && !tree.has(k)) Ec.add(k); });
+    const deg = new Map(), inc = new Map();
+    Ec.forEach(k => k.split(',').map(Number).forEach(v => { deg.set(v, (deg.get(v) || 0) + 1); if (!inc.has(v)) inc.set(v, new Set()); inc.get(v).add(k); }));
+    const stack = [...deg.keys()].filter(v => deg.get(v) === 1 && !fixed.has(v));
+    while (stack.length) {
+      const v = stack.pop(); if (deg.get(v) !== 1 || fixed.has(v)) continue;
+      const k = [...inc.get(v)][0]; if (!Ec.has(k)) continue; Ec.delete(k);
+      k.split(',').map(Number).forEach(x => { inc.get(x).delete(k); deg.set(x, deg.get(x) - 1); if (deg.get(x) === 1 && !fixed.has(x)) stack.push(x); });
+    }
+    Ec.forEach(k => extra.push(k)); return extra;
+  }
+  function packRects(rects, pad) { // rects: [{w,h}] ; renvoie {s, pos:[{x,y}]} (positions en UV, échelle s)
+    const order = rects.map((_, i) => i).sort((a, b) => rects[b].h - rects[a].h);
+    const attempt = sc => {
+      const pos = []; let x = pad, y = pad, rowH = 0;
+      for (const i of order) {
+        const w = rects[i].w * sc, h = rects[i].h * sc;
+        if (w + 2 * pad > 1 + 1e-9) return null;
+        if (x + w + pad > 1 + 1e-9) { x = pad; y += rowH + pad; rowH = 0; }
+        pos[i] = { x, y }; x += w + pad; rowH = Math.max(rowH, h);
+      }
+      return y + rowH + pad <= 1 + 1e-9 ? pos : null;
+    };
+    let lo = 0, hi = 1 / Math.max(1e-9, Math.min(...rects.map(r => Math.max(r.w, r.h)))) * 2, best = null, bs = 0;
+    for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2, p = attempt(m); if (p) { lo = m; best = p; bs = m; } else hi = m; }
+    return { s: bs, pos: best || rects.map(() => ({ x: pad, y: pad })) };
+  }
+  function unwrap(o, opt = {}) {
+    const pad = opt.pad == null ? .008 : opt.pad;
+    if (!o.seams || !o.seams.length) o.seams = autoSeams(o, opt.angle || 66);
+    const ef0 = edgeFacesMap(o), S = new Set(o.seams), extra = cutIslands(o, S, ef0);
+    if (extra.length) { extra.forEach(k => S.add(k)); o.seams = [...S]; }
+    const { isl, count } = islandsOf(o, S, ef0), V = o.verts;
+    const tris = [], byEdge = new Map();
+    o.faces.forEach((f, fi) => { for (let k = 1; k < f.length - 1; k++) { const t = { v: [f[0], f[k], f[k + 1]], isl: isl[fi], fi }; const id = tris.length; tris.push(t); [[0, 1], [1, 2], [2, 0]].forEach(([i, j]) => { const key = ek(t.v[i], t.v[j]); if (!byEdge.has(key)) byEdge.set(key, []); byEdge.get(key).push(id); }); } });
+    const dist = (a, b) => Math.hypot(V[a][0] - V[b][0], V[a][1] - V[b][1], V[a][2] - V[b][2]);
+    const place = (pos, t) => { // place le 3e sommet d'un triangle dont 2 sommets sont placés
+      const [x, y, z] = t.v, has = [pos.has(x), pos.has(y), pos.has(z)], n = has.filter(Boolean).length;
+      if (n !== 2) return; const ri = has.indexOf(false), r = t.v[ri], p = t.v[(ri + 1) % 3], q = t.v[(ri + 2) % 3];
+      const P = pos.get(p), Q = pos.get(q), L = Math.hypot(Q[0] - P[0], Q[1] - P[1]); if (L < 1e-9) { pos.set(r, [P[0], P[1]]); return; }
+      const dp = dist(p, r), dq = dist(q, r), al = (dp * dp - dq * dq + L * L) / (2 * L), h = Math.sqrt(Math.max(0, dp * dp - al * al));
+      const ux = (Q[0] - P[0]) / L, uy = (Q[1] - P[1]) / L, bx = P[0] + ux * al, by = P[1] + uy * al;
+      const cands = [[bx - uy * h, by + ux * h], [bx + uy * h, by - ux * h]];
+      const area = c => { const pp = { [r]: c, [p]: P, [q]: Q }, A = pp[x], B = pp[y], C = pp[z]; return (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]); };
+      pos.set(r, area(cands[0]) >= area(cands[1]) ? cands[0] : cands[1]);
+    };
+    const items = [], rotOf = [];
+    tris.forEach(t => { t.p = new Map(); });
+    for (let i = 0; i < count; i++) {
+      const mine = tris.map((t, id) => id).filter(id => tris[id].isl === i);
+      if (!mine.length) { items.push({ w: 0, h: 0 }); continue; }
+      const t0 = tris[mine[0]], [a, b, c] = t0.v, L = dist(a, b) || 1e-6, dac = dist(a, c), dbc = dist(b, c), cx = (dac * dac - dbc * dbc + L * L) / (2 * L), cy = Math.sqrt(Math.max(0, dac * dac - cx * cx));
+      t0.p.set(a, [0, 0]); t0.p.set(b, [L, 0]); t0.p.set(c, [cx, cy]);
+      const q = [mine[0]], seen = new Set(mine.slice(0, 1));
+      // chaque triangle garde ses propres positions : un sommet coupé par une couture peut avoir 2 positions
+      for (let guard = 0; guard < 4; guard++) {
+        while (q.length) {
+          const t = tris[q.shift()];
+          [[0, 1], [1, 2], [2, 0]].forEach(([u, v]) => { const key = ek(t.v[u], t.v[v]); (byEdge.get(key) || []).forEach(nid => {
+            const nt = tris[nid]; if (seen.has(nid) || nt.isl !== i) return;
+            if (nt.fi !== t.fi && S.has(key)) return;
+            seen.add(nid); [t.v[u], t.v[v]].forEach(w => nt.p.set(w, t.p.get(w))); place(nt.p, nt); q.push(nid);
+          }); });
+        }
+        const rest = mine.find(id => !seen.has(id)); if (rest == null) break; // îlot non connexe par arêtes : on repart d'un autre triangle
+        const r0 = tris[rest], [ra, rb, rc] = r0.v, RL = dist(ra, rb) || 1e-6, rac = dist(ra, rc), rbc = dist(rb, rc), rcx = (rac * rac - rbc * rbc + RL * RL) / (2 * RL), rcy = Math.sqrt(Math.max(0, rac * rac - rcx * rcx));
+        r0.p.set(ra, [0, 0]); r0.p.set(rb, [RL, 0]); r0.p.set(rc, [rcx, rcy]); seen.add(rest); q.push(rest);
+      }
+      let bestR = 0, bestA = Infinity;
+      for (let d = 0; d < 90; d += 5) {
+        const cs = Math.cos(d * Math.PI / 180), sn = Math.sin(d * Math.PI / 180); let mnx = Infinity, mny = Infinity, mxx = -Infinity, mxy = -Infinity;
+        mine.forEach(id => tris[id].p.forEach(p => { const x = p[0] * cs - p[1] * sn, y = p[0] * sn + p[1] * cs; mnx = Math.min(mnx, x); mxx = Math.max(mxx, x); mny = Math.min(mny, y); mxy = Math.max(mxy, y); }));
+        const A = (mxx - mnx) * (mxy - mny); if (A < bestA - 1e-12) { bestA = A; bestR = d; }
+      }
+      const cs = Math.cos(bestR * Math.PI / 180), sn = Math.sin(bestR * Math.PI / 180); let mnx = Infinity, mny = Infinity, mxx = -Infinity, mxy = -Infinity;
+      mine.forEach(id => tris[id].p.forEach((p, k) => { const x = p[0] * cs - p[1] * sn, y = p[0] * sn + p[1] * cs; tris[id].p.set(k, [x, y]); mnx = Math.min(mnx, x); mxx = Math.max(mxx, x); mny = Math.min(mny, y); mxy = Math.max(mxy, y); }));
+      mine.forEach(id => tris[id].p.forEach((p, k) => tris[id].p.set(k, [p[0] - mnx, p[1] - mny])));
+      items.push({ w: mxx - mnx, h: mxy - mny });
+    }
+    const { s, pos: pp } = packRects(items, pad), faceP = o.faces.map(() => new Map());
+    tris.forEach(t => t.p.forEach((p, v) => { if (!faceP[t.fi].has(v)) faceP[t.fi].set(v, p); }));
+    o.uv = o.faces.map((f, fi) => f.map(v => { const k = isl[fi], p = faceP[fi].get(v) || [0, 0]; return [pp[k].x + p[0] * s, pp[k].y + p[1] * s]; }));
+    o.isl = isl; o.sig = topoSig(o);
+    return count;
+  }
+  function uvIslandBox(o, ids) {
+    let mnx = Infinity, mny = Infinity, mxx = -Infinity, mxy = -Infinity;
+    o.faces.forEach((f, fi) => { if (ids.has(o.isl[fi])) o.uv[fi].forEach(p => { mnx = Math.min(mnx, p[0]); mxx = Math.max(mxx, p[0]); mny = Math.min(mny, p[1]); mxy = Math.max(mxy, p[1]); }); });
+    return { mnx, mny, mxx, mxy, cx: (mnx + mxx) / 2, cy: (mny + mxy) / 2 };
+  }
+  function uvTransform(o, ids, t) { // t: {du,dv,rot(deg),sc,flipU,flipV}
+    if (!o.uv || !ids.size) return; const b = uvIslandBox(o, ids), cs = Math.cos((t.rot || 0) * Math.PI / 180), sn = Math.sin((t.rot || 0) * Math.PI / 180), sc = t.sc || 1;
+    o.faces.forEach((f, fi) => { if (!ids.has(o.isl[fi])) return; o.uv[fi] = o.uv[fi].map(p => {
+      let x = p[0] - b.cx, y = p[1] - b.cy; if (t.flipU) x = -x; if (t.flipV) y = -y;
+      const rx = x * cs - y * sn, ry = x * sn + y * cs; return [b.cx + rx * sc + (t.du || 0), b.cy + ry * sc + (t.dv || 0)]; }); });
+  }
+  function uvPack(o, pad = .008) { // ré-empaquette les îlots tels quels
+    if (!o.uv) return; const n = Math.max(...o.isl) + 1, boxes = [];
+    for (let i = 0; i < n; i++) boxes.push(uvIslandBox(o, new Set([i])));
+    const rects = boxes.map(b => ({ w: Math.max(b.mxx - b.mnx, 1e-6), h: Math.max(b.mxy - b.mny, 1e-6) })), { s, pos } = packRects(rects, pad);
+    o.faces.forEach((f, fi) => { const k = o.isl[fi], b = boxes[k]; o.uv[fi] = o.uv[fi].map(p => [pos[k].x + (p[0] - b.mnx) * s, pos[k].y + (p[1] - b.mny) * s]); });
+  }
+  function uvNormalize(o) { // ramène l'ensemble dans [0,1]
+    if (!o.uv) return; const all = new Set(o.isl); const b = uvIslandBox(o, all), k = 1 / Math.max(b.mxx - b.mnx, b.mxy - b.mny, 1e-9);
+    o.uv = o.uv.map(f => f.map(p => [(p[0] - b.mnx) * k, (p[1] - b.mny) * k]));
+  }
+
   /* ---------- Export : écriture binaire ---------- */
   class BW {
     constructor() { this.b = new Uint8Array(1 << 16); this.dv = new DataView(this.b.buffer); this.p = 0; }
@@ -617,11 +778,14 @@ const MP = (() => {
     const SEP = '\u0000\u0001';
     let nid = 1000;
     const models = [];
-    const nodesObj = [], conns = [];
+    const nodesObj = [], conns = [], groupIds = new Map();
+    const useGroups = opt.groups !== false;
+    if (useGroups) objs.forEach(o => { if (o.group && !groupIds.has(o.group)) groupIds.set(o.group, nid++); });
     objs.forEach(o00 => {
       const off = opt.pivot ? baseCenter(o00) : [0, 0, 0];
       const o0 = { ...o00, verts: o00.verts.map(v => [v[0] - off[0], v[1] - off[1], v[2] - off[2]]) };
-      const o = { ...o0, faces: o0.faces.flatMap(f => { if (f.length <= 4) return [f]; const t = []; for (let k = 1; k < f.length - 1; k++) t.push([f[0], f[k], f[k + 1]]); return t; }) };
+      const hasUV = !!(o0.uv && o0.uv.length === o0.faces.length), uvx = [];
+      const o = { ...o0, faces: o0.faces.flatMap((f, fi) => { if (f.length <= 4) { if (hasUV) uvx.push(o0.uv[fi]); return [f]; } const t = []; for (let k = 1; k < f.length - 1; k++) { t.push([f[0], f[k], f[k + 1]]); if (hasUV) uvx.push([o0.uv[fi][0], o0.uv[fi][k], o0.uv[fi][k + 1]]); } return t; }) };
       const gid = nid++, mid = nid++, matid = nid++;
       const verts = o.verts.flat();
       const idx = [];
@@ -634,6 +798,10 @@ const MP = (() => {
           N('Version', [I(101)]), N('Name', [S('')]),
           N('MappingInformationType', [S('ByPolygonVertex')]), N('ReferenceInformationType', [S('Direct')]),
           N('Normals', [AD(meshNormals(o))])]),
+        ...(hasUV ? [N('LayerElementUV', [I(0)], [
+          N('Version', [I(101)]), N('Name', [S('UVMap')]),
+          N('MappingInformationType', [S('ByPolygonVertex')]), N('ReferenceInformationType', [S('IndexToDirect')]),
+          N('UV', [AD(uvx.flat(2))]), N('UVIndex', [AI([...Array(uvx.reduce((n, f) => n + f.length, 0)).keys()])])])] : []),
         N('LayerElementMaterial', [I(0)], [
           N('Version', [I(101)]), N('Name', [S('')]),
           N('MappingInformationType', [S('AllSame')]), N('ReferenceInformationType', [S('IndexToDirect')]),
@@ -641,6 +809,7 @@ const MP = (() => {
         N('Layer', [I(0)], [
           N('Version', [I(100)]),
           N('LayerElement', [], [N('Type', [S('LayerElementNormal')]), N('TypedIndex', [I(0)])]),
+          ...(hasUV ? [N('LayerElement', [], [N('Type', [S('LayerElementUV')]), N('TypedIndex', [I(0)])])] : []),
           N('LayerElement', [], [N('Type', [S('LayerElementMaterial')]), N('TypedIndex', [I(0)])])])
       ]));
       models.push(N('Model', [L(mid), S(o.name + SEP + 'Model'), S('Mesh')], [
@@ -653,7 +822,12 @@ const MP = (() => {
         N('Version', [I(102)]), N('ShadingModel', [S('lambert')]), N('MultiLayer', [I(0)]),
         P70(P('DiffuseColor', 'Color', '', 'A', c[0], c[1], c[2]), P('DiffuseFactor', 'Number', '', 'A', 1))
       ]));
-      conns.push(N('C', [S('OO'), L(mid), L(0)]), N('C', [S('OO'), L(gid), L(mid)]), N('C', [S('OO'), L(matid), L(mid)]));
+      conns.push(N('C', [S('OO'), L(mid), L(useGroups && o00.group ? groupIds.get(o00.group) : 0)]), N('C', [S('OO'), L(gid), L(mid)]), N('C', [S('OO'), L(matid), L(mid)]));
+    });
+    groupIds.forEach((id, name) => {
+      models.push(N('Model', [L(id), S(name + SEP + 'Model'), S('Null')], [N('Version', [I(232)]),
+        P70(P('Lcl Translation', 'Lcl Translation', '', 'A', 0, 0, 0), P('Lcl Rotation', 'Lcl Rotation', '', 'A', 0, 0, 0), P('Lcl Scaling', 'Lcl Scaling', '', 'A', 1, 1, 1))]));
+      conns.push(N('C', [S('OO'), L(id), L(0)]));
     });
     const root = [
       N('FBXHeaderExtension', [], [N('FBXHeaderVersion', [I(1003)]), N('FBXVersion', [I(7400)]), N('Creator', [S('MeshPocket')])]),
@@ -667,9 +841,9 @@ const MP = (() => {
         P('UnitScaleFactor', 'double', 'Number', '', 100), P('OriginalUnitScaleFactor', 'double', 'Number', '', 100))]),
       N('Documents', [], [N('Count', [I(1)]), N('Document', [L(999), S(''), S('Scene')], [P70(), N('RootNode', [L(0)])])]),
       N('References'),
-      N('Definitions', [], [N('Version', [I(100)]), N('Count', [I(1 + objs.length * 3)]),
+      N('Definitions', [], [N('Version', [I(100)]), N('Count', [I(1 + objs.length * 3 + groupIds.size)]),
         N('ObjectType', [S('GlobalSettings')], [N('Count', [I(1)])]),
-        N('ObjectType', [S('Model')], [N('Count', [I(objs.length)])]),
+        N('ObjectType', [S('Model')], [N('Count', [I(objs.length + groupIds.size)])]),
         N('ObjectType', [S('Geometry')], [N('Count', [I(objs.length)])]),
         N('ObjectType', [S('Material')], [N('Count', [I(objs.length)])])]),
       N('Objects', [], [...nodesObj, ...models]),
@@ -691,14 +865,18 @@ const MP = (() => {
   }
 
   /* --- OBJ --- */
-  function exportOBJ(objs) {
-    let s = '# MeshPocket\n', off = 1;
+  function exportOBJ(objs, opt = {}) {
+    let s = '# MeshPocket\n', off = 1, voff = 1, curG = null;
     const f6 = x => (+x.toFixed(6)).toString();
     objs.forEach(o => {
+      if (opt.groups !== false) { const g = o.group || null; if (g !== curG) { s += `g ${(g || 'default').replace(/\s+/g, '_')}\n`; curG = g; } }
       s += `o ${o.name.replace(/\s+/g, '_')}\n`;
       o.verts.forEach(v => { s += `v ${f6(v[0])} ${f6(v[1])} ${f6(v[2])}\n`; });
-      o.faces.forEach(f => { s += 'f ' + f.map(i => i + off).join(' ') + '\n'; });
-      off += o.verts.length;
+      const hasUV = !!(o.uv && o.uv.length === o.faces.length);
+      if (hasUV) o.uv.forEach(f => f.forEach(p => { s += `vt ${f6(p[0])} ${f6(p[1])}\n`; }));
+      let vt = voff;
+      o.faces.forEach(f => { s += 'f ' + f.map(i => hasUV ? `${i + off}/${vt++}` : i + off).join(' ') + '\n'; });
+      off += o.verts.length; if (hasUV) voff = vt;
     });
     return s;
   }
@@ -715,20 +893,24 @@ const MP = (() => {
       const pos = new Float32Array(t.pos), nor = new Float32Array(t.nor);
       const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
       for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) { mn[a] = Math.min(mn[a], pos[i * 3 + a]); mx[a] = Math.max(mx[a], pos[i * 3 + a]); }
-      [pos, nor].forEach((arr, j) => {
+      const arrs = [pos, nor]; if (t.uv) arrs.push(new Float32Array(t.uv.map((x, i) => i % 2 ? 1 - x : x)));
+      arrs.forEach(arr => {
         views.push({ buffer: 0, byteOffset: byteLen, byteLength: arr.byteLength, target: 34962 });
         chunks.push(new Uint8Array(arr.buffer)); byteLen += arr.byteLength;
       });
-      const a0 = accs.length;
-      accs.push({ bufferView: views.length - 2, componentType: 5126, count: n, type: 'VEC3', min: mn, max: mx });
-      accs.push({ bufferView: views.length - 1, componentType: 5126, count: n, type: 'VEC3' });
+      const a0 = accs.length, vb = views.length - arrs.length;
+      accs.push({ bufferView: vb, componentType: 5126, count: n, type: 'VEC3', min: mn, max: mx });
+      accs.push({ bufferView: vb + 1, componentType: 5126, count: n, type: 'VEC3' });
+      if (t.uv) accs.push({ bufferView: vb + 2, componentType: 5126, count: n, type: 'VEC2' });
       const c = hexToRgb(o.color).map(lin);
       mats.push({ name: o.name, pbrMetallicRoughness: { baseColorFactor: [c[0], c[1], c[2], 1], metallicFactor: 0, roughnessFactor: .9 }, doubleSided: true });
-      meshes.push({ name: o.name, primitives: [{ attributes: { POSITION: a0, NORMAL: a0 + 1 }, material: k }] });
+      meshes.push({ name: o.name, primitives: [{ attributes: { POSITION: a0, NORMAL: a0 + 1, ...(t.uv ? { TEXCOORD_0: a0 + 2 } : {}) }, material: k }] });
       nodes.push({ name: o.name, mesh: k, translation: off });
     });
+    const topNodes = nodes.map((_, i) => i).filter(i => !(opt.groups !== false && objs[i].group));
+    if (opt.groups !== false) { const gm = new Map(); objs.forEach((o, i) => { if (o.group) { if (!gm.has(o.group)) gm.set(o.group, []); gm.get(o.group).push(i); } }); gm.forEach((kids, name) => { nodes.push({ name, children: kids }); topNodes.push(nodes.length - 1); }); }
     const json = JSON.stringify({
-      asset: { version: '2.0', generator: 'MeshPocket' }, scene: 0, scenes: [{ nodes: nodes.map((_, i) => i) }],
+      asset: { version: '2.0', generator: 'MeshPocket' }, scene: 0, scenes: [{ nodes: topNodes }],
       nodes, meshes, materials: mats, accessors: accs, bufferViews: views, buffers: [{ byteLength: byteLen }]
     });
     let jb = enc.encode(json); const jpad = (4 - jb.length % 4) % 4;
@@ -743,7 +925,7 @@ const MP = (() => {
     return out;
   }
 
-  return { edgeLoop, edgeRing, bridgeEdges, bridgeFaces, bevel, loopCut, dissolveEdges, flipFaces, baseCenter, ek, deleteVerts, deleteEdges, mergeVerts, extrudeEdges, makeFace, PRIMS, faceNormal, norm3, triangulate, cleanup, extrude, deleteFaces, subdivide, weld, mirrorX, growSelection, exportFBX, exportOBJ, exportGLB };
+  return { topoSig, islandsOf, autoSeams, unwrap, uvTransform, uvPack, uvNormalize, uvIslandBox, edgeLoop, edgeRing, bridgeEdges, bridgeFaces, bevel, loopCut, dissolveEdges, flipFaces, baseCenter, ek, deleteVerts, deleteEdges, mergeVerts, extrudeEdges, makeFace, PRIMS, faceNormal, norm3, triangulate, cleanup, extrude, deleteFaces, subdivide, weld, mirrorX, growSelection, exportFBX, exportOBJ, exportGLB };
 })();
 if (typeof module !== 'undefined') module.exports = MP;
 </script>
@@ -763,6 +945,8 @@ if (typeof module !== 'undefined') module.exports = MP;
   let stepMove = .05, stepRot = 15;
   const STEPS_M = [.01, .05, .1, .25, .5, 1], STEPS_R = [5, 15, 45, 90];
   let multiHeld = false, multiLatch = false;
+  let uvSel = new Set(), checkerOn = false, uvLostShown = false;
+  let selO = new Set(), idc = 0; const collapsed = new Set(); // selO = ids des objets sélectionnés (mode Objet)
   let history = [], future = [];
   const multiOn = () => multiHeld || multiLatch;
   const clearSel = () => { selV = new Set(); selE = new Set(); selF = new Set(); };
@@ -793,14 +977,17 @@ if (typeof module !== 'undefined') module.exports = MP;
   addEventListener('resize', resize); new ResizeObserver(resize).observe(canvas);
 
   /* ---------- Historique / sauvegarde ---------- */
-  const snapshot = () => JSON.stringify({ objects, sel, counter });
+  const snapshot = () => JSON.stringify({ objects, sel, selO: [...selO], counter });
+  const applyState = d => { objects = d.objects; sel = d.sel; counter = d.counter; selO = new Set(d.selO || []); };
+  const ensureIds = () => { idc = Math.max(idc, ...objects.map(o => o.id || 0)); objects.forEach(o => { if (!o.id) o.id = ++idc; }); };
+  const tgt = () => { const r = []; objects.forEach((o, i) => { if (o.hidden) return; if (mode === 'obj' ? (i === sel || selO.has(o.id)) : i === sel) r.push(i); }); return r; };
   function snap() { history.push(snapshot()); if (history.length > 60) history.shift(); future = []; syncUndo(); }
-  function restore(s) { const d = JSON.parse(s); objects = d.objects; sel = d.sel; counter = d.counter; clearSel(); refresh(); }
+  function restore(s) { applyState(JSON.parse(s)); clearSel(); refresh(); }
   function undo() { if (!history.length) return; future.push(snapshot()); restore(history.pop()); syncUndo(); save(); }
   function redo() { if (!future.length) return; history.push(snapshot()); restore(future.pop()); syncUndo(); save(); }
   function syncUndo() { $('#undo').disabled = !history.length; $('#redo').disabled = !future.length; }
   function save() { try { localStorage.setItem(KEY, snapshot()); } catch (e) {} }
-  function load() { try { const s = localStorage.getItem(KEY); if (s) { const d = JSON.parse(s); if (d.objects && d.objects.length) { objects = d.objects; sel = Math.min(d.sel, objects.length - 1); counter = d.counter || objects.length; return true; } } } catch (e) {} return false; }
+  function load() { try { const s = localStorage.getItem(KEY); if (s) { const d = JSON.parse(s); if (d.objects && d.objects.length) { objects = d.objects; sel = Math.min(d.sel, objects.length - 1); counter = d.counter || objects.length; selO = new Set(d.selO || []); return true; } } } catch (e) {} return false; }
 
   /* ---------- Sélection : sommets concernés ---------- */
   function affected() {
@@ -812,6 +999,7 @@ if (typeof module !== 'undefined') module.exports = MP;
     else selF.forEach(fi => o.faces[fi] && o.faces[fi].forEach(i => s.add(i)));
     return s.size ? [...s] : null;
   }
+  function parts() { if (mode === 'obj') return tgt().map(i => ({ o: objects[i], idx: objects[i].verts.map((_, k) => k) })); const o = objects[sel], idx = affected(); return o && idx ? [{ o, idx }] : []; }
   function selCount() { return mode === 'vert' ? selV.size : mode === 'edge' ? selE.size : selF.size; }
   function convertSel(from, to) {
     const o = objects[sel]; if (!o || from === 'obj' || to === 'obj') { clearSel(); return; }
@@ -836,18 +1024,34 @@ if (typeof module !== 'undefined') module.exports = MP;
     const p = new THREE.Points(g, new THREE.PointsMaterial({ color, size, sizeAttenuation: false, depthTest: dt }));
     p.renderOrder = dt ? 1 : 3; return p;
   }
+  let chkTex = null;
+  function checkerTex() {
+    if (chkTex) return chkTex; const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { g.fillStyle = (x + y) % 2 ? '#c9ced8' : '#6b7486'; g.fillRect(x * 64, y * 64, 64, 64); }
+    const gr = g.createLinearGradient(0, 0, 512, 0); gr.addColorStop(0, 'rgba(255,60,60,0)'); gr.addColorStop(1, 'rgba(255,60,60,.45)'); g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
+    const gv = g.createLinearGradient(0, 512, 0, 0); gv.addColorStop(0, 'rgba(60,200,90,0)'); gv.addColorStop(1, 'rgba(60,200,90,.45)'); g.fillStyle = gv; g.fillRect(0, 0, 512, 512);
+    chkTex = new THREE.CanvasTexture(c); chkTex.wrapS = chkTex.wrapT = THREE.RepeatWrapping; chkTex.anisotropy = 4; return chkTex;
+  }
   function refresh() {
-    clearWorld();
+    clearWorld(); ensureIds(); const tg = new Set(tgt());
+    let lost = false; objects.forEach(o => { if (o.sig != null && o.sig !== MP.topoSig(o)) { delete o.uv; delete o.isl; delete o.seams; delete o.sig; lost = true; } });
+    if (lost && !gd) { uvSel = new Set(); toast('Topologie modifiée : UV et coutures effacées (à redéplier)', 3000); }
     objects.forEach((o, i) => {
       if (o.hidden) return;
       const t = MP.triangulate(o), g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(t.pos, 3));
       g.setAttribute('normal', new THREE.Float32BufferAttribute(t.nor, 3));
-      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: o.color, side: THREE.DoubleSide, transparent: wire, opacity: wire ? .3 : 1, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+      const chk = checkerOn && t.uv; if (t.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(t.uv, 2));
+      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: chk ? 0xffffff : o.color, map: chk ? checkerTex() : null, side: THREE.DoubleSide, transparent: wire, opacity: wire ? .3 : 1, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
       m.userData = { i, tri: t.triToFace }; world.add(m); meshes.push(m);
       const ep = []; o.faces.forEach(f => f.forEach((a, k) => ep.push(...o.verts[a], ...o.verts[f[(k + 1) % f.length]])));
       const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.Float32BufferAttribute(ep, 3));
-      const isSel = i === sel;
+      const isSel = mode === 'obj' ? tg.has(i) : i === sel;
+      if (o.seams && o.seams.length && (tg.has(i) || i === sel)) {
+        const sp = []; o.seams.forEach(k => { const [a, b2] = k.split(',').map(Number); if (o.verts[a] && o.verts[b2]) sp.push(...o.verts[a], ...o.verts[b2]); });
+        const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+        const sm = new THREE.LineBasicMaterial({ color: 0xff3b3b, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); const sl = new THREE.LineSegments(sg, sm); sl.renderOrder = 4; world.add(sl);
+      }
       if (edgesOn || isSel) world.add(new THREE.LineSegments(eg, lineMat(isSel ? (mode === 'obj' ? 0xff9f1a : 0x0e1014) : 0x000000, isSel ? 1 : .35)));
     });
     const o = objects[sel];
@@ -908,9 +1112,9 @@ if (typeof module !== 'undefined') module.exports = MP;
   ['x', 'y', 'z'].forEach(k => { sub['move' + k].quaternion.setFromUnitVectors(Y, AXV[k]); sub['scale' + k].quaternion.setFromUnitVectors(Y, AXV[k]); sub['rotate' + k].quaternion.setFromUnitVectors(Z, AXV[k]); });
   let gizmo = null; // {p:V3, n:V3|null}
   function computeGizmo() {
-    gizmo = null; const idx = affected(); if (!idx) return;
-    const o = objects[sel], p = new V3();
-    if (mode === 'obj') { const mn = new V3(Infinity, Infinity, Infinity), mx = new V3(-Infinity, -Infinity, -Infinity); o.verts.forEach(v => { mn.min(new V3(...v)); mx.max(new V3(...v)); }); p.copy(mn).add(mx).multiplyScalar(.5); }
+    gizmo = null; const ps = parts(); if (!ps.length) return; const idx = ps[0].idx;
+    const o = ps[0].o, p = new V3();
+    if (mode === 'obj') { const mn = new V3(Infinity, Infinity, Infinity), mx = new V3(-Infinity, -Infinity, -Infinity); ps.forEach(q => q.o.verts.forEach(v => { mn.min(new V3(...v)); mx.max(new V3(...v)); })); p.copy(mn).add(mx).multiplyScalar(.5); }
     else { idx.forEach(i => p.add(new V3(...o.verts[i]))); p.divideScalar(idx.length); }
     let n = null;
     if (mode === 'face' && selF.size) { const s = [0, 0, 0]; selF.forEach(fi => { const f = o.faces[fi]; if (!f) return; const fn = MP.faceNormal(o, f); s[0] += fn[0]; s[1] += fn[1]; s[2] += fn[2]; }); if (Math.hypot(...s) > 1e-9) n = new V3(...MP.norm3(s)); }
@@ -951,10 +1155,10 @@ if (typeof module !== 'undefined') module.exports = MP;
   }
   let gd = null;
   function gizmoStart(key, e) {
-    const o = objects[sel], idx = affected(); if (!o || !idx) return false;
+    const ps = parts(); if (!ps.length || !gizmo) return false;
     snap();
-    const base = idx.map(i => o.verts[i].slice()), P = gizmo.p.clone();
-    gd = { key, tool, o, idx, base, P, y0: e.clientY, x0: e.clientX };
+    const items = ps.map(q => ({ o: q.o, idx: q.idx, base: q.idx.map(i => q.o.verts[i].slice()) })), P = gizmo.p.clone();
+    gd = { key, tool, items, P, y0: e.clientY, x0: e.clientX };
     if (tool === 'scale' && key === 'u') return true;
     gd.a = axisOf(key);
     setRay(e.clientX, e.clientY);
@@ -965,27 +1169,28 @@ if (typeof module !== 'undefined') module.exports = MP;
     if (gd.t0 === null) { gd = null; return false; }
     return true;
   }
+  const eachV = (fn) => gd.items.forEach(it => it.idx.forEach((vi, k) => { const r = fn(it.base[k]); it.o.verts[vi] = [r[0], r[1], r[2]]; }));
   function gizmoMove(e) {
-    if (!gd) return; const { o, idx, base, P, a } = gd; let label = '';
+    if (!gd) return; const { P, a } = gd; let label = '';
     if (gd.tool === 'scale' && gd.key === 'u') {
       let f = Math.exp((gd.y0 - e.clientY) * .008); if (snapOn) f = Math.round(f / .05) * .05; f = Math.max(.01, f);
-      idx.forEach((vi, k) => { o.verts[vi] = [0, 1, 2].map(c => P.getComponent(c) + (base[k][c] - P.getComponent(c)) * f); });
+      eachV(b => [0, 1, 2].map(c => P.getComponent(c) + (b[c] - P.getComponent(c)) * f));
       label = `×${f.toFixed(2)}`;
     } else {
       setRay(e.clientX, e.clientY);
       if (gd.tool === 'move') {
         const t = paramOnAxis(P, a); if (t === null) return; let d = t - gd.t0; if (snapOn) d = Math.round(d / stepMove) * stepMove;
-        idx.forEach((vi, k) => { o.verts[vi] = [base[k][0] + a.x * d, base[k][1] + a.y * d, base[k][2] + a.z * d]; });
+        eachV(b => [b[0] + a.x * d, b[1] + a.y * d, b[2] + a.z * d]);
         label = `${d >= 0 ? '+' : ''}${d.toFixed(2)} m`;
       } else if (gd.tool === 'rotate') {
         const ang = angleOn(P, a, gd.u, gd.w); if (ang === null) return; let d = ang - gd.t0; d = Math.atan2(Math.sin(d), Math.cos(d));
         if (snapOn) { const sr = stepRot * Math.PI / 180; d = Math.round(d / sr) * sr; }
         const q = new THREE.Quaternion().setFromAxisAngle(a, d);
-        idx.forEach((vi, k) => { const p = new V3(...base[k]).sub(P).applyQuaternion(q).add(P); o.verts[vi] = [p.x, p.y, p.z]; });
+        eachV(b => { const p = new V3(...b).sub(P).applyQuaternion(q).add(P); return [p.x, p.y, p.z]; });
         label = `${(d * 180 / Math.PI).toFixed(0)}°`;
       } else {
         const t = paramOnAxis(P, a); if (t === null) return; let f = t / gd.t0; if (snapOn) f = Math.round(f / .05) * .05; f = Math.max(.01, f);
-        idx.forEach((vi, k) => { const r = new V3(...base[k]).sub(P), al = r.dot(a); r.addScaledVector(a, al * (f - 1)).add(P); o.verts[vi] = [r.x, r.y, r.z]; });
+        eachV(b => { const r = new V3(...b).sub(P), al = r.dot(a); r.addScaledVector(a, al * (f - 1)).add(P); return [r.x, r.y, r.z]; });
         label = `×${f.toFixed(2)}`;
       }
     }
@@ -998,25 +1203,35 @@ if (typeof module !== 'undefined') module.exports = MP;
   function toast(msg, ms = 2200) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
   const MODES = ['obj', 'vert', 'edge', 'face'];
   const T = {
-    obj: [['colorB', '🎨', 'Couleur'], ['dup', '⧉', 'Dupliquer'], ['mirror', '⇋', 'Miroir X'], ['rep', '▥', 'Répéter'], ['smooth', '◔', 'Lisser'], ['subdiv', '▦', 'Subdiviser'], ['bevelAll', '◩', 'Biseauter tout'], ['weld', '⊕', 'Souder'], ['flipO', '⇅', 'Inverser normales'], ['ground', '⤓', 'Poser au sol'], ['center', '◎', 'Centrer XZ'], ['del', '🗑', 'Supprimer']],
+    obj: [['colorB', '🎨', 'Couleur'], ['dup', '⧉', 'Dupliquer'], ['mirror', '⇋', 'Miroir X'], ['rep', '▥', 'Répéter'], ['smooth', '◔', 'Lisser'], ['subdiv', '▦', 'Subdiviser'], ['bevelAll', '◩', 'Biseauter tout'], ['weld', '⊕', 'Souder'], ['flipO', '⇅', 'Inverser normales'], ['ground', '⤓', 'Poser au sol'], ['center', '◎', 'Centrer XZ'], ['unwrap', '🗺', 'Déplier UV'], ['group', '▣', 'Grouper'], ['ungroup', '▢', 'Dégrouper'], ['del', '🗑', 'Supprimer']],
     vert: [['makeFace', '▱', 'Créer face'], ['merge', '⊕', 'Fusionner'], ['alignX', '⏐', 'Aplatir X'], ['alignY', '▬', 'Aplatir Y'], ['alignZ', '⧸', 'Aplatir Z'], ['delSel', '🗑', 'Supprimer'], ['all', '▣', 'Tout'], ['none', '▢', 'Aucun']],
-    edge: [['selLoop', '⭕', 'Sélect. boucle'], ['selRing', '⫴', 'Sélect. anneau'], ['extrudeE', '⬆', 'Extruder'], ['bridge', '⌸', 'Pont'], ['bevelE', '◩', 'Biseauter'], ['loop', '⦀', 'Couper boucle'], ['dissolve', '⌫', 'Dissoudre'], ['alignX', '⏐', 'Aplatir X'], ['alignY', '▬', 'Aplatir Y'], ['alignZ', '⧸', 'Aplatir Z'], ['delSel', '🗑', 'Supprimer'], ['all', '▣', 'Tout'], ['none', '▢', 'Aucun']],
+    edge: [['seam', '✂', 'Marquer coupure'], ['unseam', '⌁', 'Recoller'], ['autoSeam', '✦', 'Coutures auto'], ['selLoop', '⭕', 'Sélect. boucle'], ['selRing', '⫴', 'Sélect. anneau'], ['extrudeE', '⬆', 'Extruder'], ['bridge', '⌸', 'Pont'], ['bevelE', '◩', 'Biseauter'], ['loop', '⦀', 'Couper boucle'], ['dissolve', '⌫', 'Dissoudre'], ['alignX', '⏐', 'Aplatir X'], ['alignY', '▬', 'Aplatir Y'], ['alignZ', '⧸', 'Aplatir Z'], ['delSel', '🗑', 'Supprimer'], ['all', '▣', 'Tout'], ['none', '▢', 'Aucun']],
     face: [['extrudeF', '⬆', 'Extruder'], ['bridge', '⌸', 'Pont'], ['inset', '▢', 'Inset'], ['extrudeI', '⇪', 'Extruder séparé'], ['flipF', '⇅', 'Inverser normales'], ['grow', '⊞', 'Agrandir'], ['alignX', '⏐', 'Aplatir X'], ['alignY', '▬', 'Aplatir Y'], ['alignZ', '⧸', 'Aplatir Z'], ['delSel', '🗑', 'Supprimer'], ['all', '▣', 'Tout'], ['none', '▢', 'Aucun']]
   };
   const MN = { obj: 'Objet', vert: 'Sommet', edge: 'Arête', face: 'Face' };
-  let gridMode = '';
+  let gridMode = '', gTarget = null;
   function renderToolGrid() {
     if (gridMode === mode) return; gridMode = mode;
     $('#editTitle').textContent = 'Édition · ' + MN[mode];
-    $('#toolGrid').innerHTML = T[mode].map(([id, ic, lb]) => `<button data-tool-act="${id}" class="${['bevelE', 'bevelAll', 'extrudeE', 'extrudeF', 'loop', 'bridge', 'selLoop', 'selRing'].includes(id) ? 'hot' : ''}"><i>${ic}</i>${lb}</button>`).join('');
+    $('#toolGrid').innerHTML = T[mode].map(([id, ic, lb]) => `<button data-tool-act="${id}" class="${['bevelE', 'bevelAll', 'extrudeE', 'extrudeF', 'loop', 'bridge', 'selLoop', 'selRing', 'seam', 'unwrap'].includes(id) ? 'hot' : ''}"><i>${ic}</i>${lb}</button>`).join('');
   }
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   function renderOutliner() {
-    const vis = objects.length, tris = objects.reduce((n, o) => n + o.faces.reduce((m, f) => m + f.length - 2, 0), 0);
+    const vis = objects.length, tris = objects.reduce((n, o) => n + o.faces.reduce((m, f) => m + f.length - 2, 0), 0), tg = new Set(tgt());
     $('#oCount').textContent = `${vis} objet${vis > 1 ? 's' : ''} · ${tris} tris`;
-    $('#olist').innerHTML = objects.length ? objects.map((o, i) => `<div class="orow ${i === sel ? 'on' : ''} ${o.hidden ? 'hid' : ''}" data-i="${i}">
+    const row = (o, i) => `<div class="orow ${tg.has(i) ? 'on' : ''} ${o.hidden ? 'hid' : ''} ${o.group ? 'in' : ''}" data-i="${i}">
       <button class="ib" data-o="eye" aria-label="Afficher/masquer">${o.hidden ? '◌' : '👁'}</button>
-      ${renaming === i ? `<input type="text" id="rn" value="${o.name.replace(/"/g, '&quot;')}">` : `<button class="nm" data-o="sel"><span class="dot" style="background:${o.color}"></span>${o.name.replace(/</g, '&lt;')}<small>${o.faces.length}f</small></button>`}
-      <button class="ib" data-o="ren" aria-label="Renommer">✎</button><button class="ib" data-o="dup" aria-label="Dupliquer">⧉</button><button class="ib" data-o="del" aria-label="Supprimer">🗑</button></div>`).join('') : '<p class="muted">Scène vide — touche « Ajouter ».</p>';
+      ${renaming === i ? `<input type="text" id="rn" value="${esc(o.name)}">` : `<button class="nm" data-o="sel"><span class="dot" style="background:${o.color}"></span>${esc(o.name)}<small>${o.faces.length}f</small></button>`}
+      <button class="ib" data-o="ren" aria-label="Renommer">✎</button><button class="ib" data-o="dup" aria-label="Dupliquer">⧉</button><button class="ib" data-o="del" aria-label="Supprimer">🗑</button></div>`;
+    const seen = new Set(); let h = '';
+    objects.forEach((o, i) => {
+      if (!o.group) { h += row(o, i); return; }
+      if (seen.has(o.group)) return; seen.add(o.group);
+      const mem = objects.map((x, k) => [x, k]).filter(([x]) => x.group === o.group), open = !collapsed.has(o.group), allHid = mem.every(([x]) => x.hidden), allOn = mem.every(([, k]) => tg.has(k));
+      h += `<div class="orow grp ${allOn ? 'on' : ''}" data-g="${esc(o.group)}"><button class="ib" data-o="gcol">${open ? '▾' : '▸'}</button><button class="nm" data-o="gsel">📁 ${esc(o.group)}<small>${mem.length}</small></button><button class="ib" data-o="geye">${allHid ? '◌' : '👁'}</button><button class="ib" data-o="gren">✎</button><button class="ib" data-o="gun" aria-label="Dégrouper">⛓</button></div>`;
+      if (open) mem.forEach(([x, k]) => { h += row(x, k); });
+    });
+    $('#olist').innerHTML = objects.length ? h : '<p class="muted">Scène vide — touche « Ajouter ».</p>';
     if (renaming >= 0) { const r = $('#rn'); if (r) { r.focus(); r.select(); } }
   }
   const XH = { move: 'Déplacer de (mètres)', rotate: 'Tourner de (degrés)', scale: 'Facteur d\'échelle' };
@@ -1026,17 +1241,19 @@ if (typeof module !== 'undefined') module.exports = MP;
     document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === tool));
     document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     const o = objects[sel], nm = { vert: 'sommet', edge: 'arête', face: 'face' }[mode];
-    $('#info').textContent = !o ? 'Aucun objet' : mode === 'obj' ? `${o.name} · ${o.verts.length} sommets · ${o.faces.length} faces` : `${o.name} · ${selCount()} ${nm}${selCount() > 1 ? 's' : ''}`;
+    const nt = tgt().length;
+    $('#info').textContent = !o ? 'Aucun objet' : mode === 'obj' && nt > 1 ? `${nt} objets sélectionnés` : mode === 'obj' ? `${o.name} · ${o.verts.length} sommets · ${o.faces.length} faces` : `${o.name} · ${selCount()} ${nm}${selCount() > 1 ? 's' : ''}`;
     $('#snapB').classList.toggle('on', snapOn); $('#wireB').classList.toggle('on', wire); $('#gridB').classList.toggle('on', gridOn); $('#edgesB').classList.toggle('on', edgesOn);
     $('#snapS').textContent = `Pas ${stepMove} m`; $('#snapR').textContent = `${stepRot}°`;
-    $('#multi').hidden = mode === 'obj'; $('#multi').classList.toggle('on', multiOn()); $('#multi').classList.toggle('latch', multiLatch);
+    $('#multi').hidden = false; $('#multi').classList.toggle('on', multiOn()); $('#multi').classList.toggle('latch', multiLatch);
     renderToolGrid();
     if (tab === 'obj' && !gd && renaming < 0) renderOutliner();
+    if (tab === 'uv') drawUV();
   }
   function setTab(t) {
     tab = tab === t ? null : t;
     document.querySelectorAll('.pane').forEach(p => p.hidden = p.id !== 'p_' + tab);
-    $('#drawer').hidden = !tab; if (tab === 'obj') renderOutliner(); if (tab === 'xform') numDefault(); updateUI();
+    $('#drawer').hidden = !tab; $('#drawer').classList.toggle('uv', tab === 'uv'); if (tab === 'obj') renderOutliner(); if (tab === 'xform') numDefault(); updateUI();
   }
   function setMode(m) {
     if (m === mode) return; commitParam();
@@ -1053,13 +1270,13 @@ if (typeof module !== 'undefined') module.exports = MP;
     $('#pLabel').textContent = op.label; $('#param').hidden = false; runParam(op.val);
   }
   function runParam(v) {
-    const d = JSON.parse(pop.s0); objects = d.objects; sel = d.sel; counter = d.counter;
+    applyState(JSON.parse(pop.s0));
     selV = new Set(pop.sv[0]); selE = new Set(pop.sv[1]); selF = new Set(pop.sv[2]);
     pop.msg = null; pop.run(+v); refresh(); $('#pVal').textContent = pop.fmt ? pop.fmt(+v) : v;
     if (pop.msg && !pop.shown) { toast(pop.msg); pop.shown = true; }
   }
   function commitParam() { if (!pop) return; history.push(pop.s0); if (history.length > 60) history.shift(); future = []; syncUndo(); pop = null; $('#param').hidden = true; save(); }
-  function cancelParam() { if (!pop) return; const d = JSON.parse(pop.s0); objects = d.objects; sel = d.sel; counter = d.counter; selV = pop.sv[0]; selE = pop.sv[1]; selF = pop.sv[2]; pop = null; $('#param').hidden = true; refresh(); }
+  function cancelParam() { if (!pop) return; applyState(JSON.parse(pop.s0)); selV = pop.sv[0]; selE = pop.sv[1]; selF = pop.sv[2]; pop = null; $('#param').hidden = true; refresh(); }
   $('#pRange').addEventListener('input', e => { if (pop) runParam(e.target.value); });
   $('#pOk').onclick = commitParam; $('#pNo').onclick = cancelParam;
 
@@ -1068,11 +1285,12 @@ if (typeof module !== 'undefined') module.exports = MP;
     commitParam(); snap(); const m = MP.PRIMS[kind]();
     const o = { name: `${LABELS[kind]} ${++counter}`, color: PALETTE[(counter - 1) % PALETTE.length], smooth: kind === 'sphere' || kind === 'torus', verts: m.verts, faces: m.faces };
     const ox = Math.round(cam.t.x), oz = Math.round(cam.t.z); o.verts.forEach(v => { v[0] += ox; v[2] += oz; });
-    objects.push(o); sel = objects.length - 1; clearSel(); mode = 'obj'; closeSheet(); frame(); refresh(); save();
+    objects.push(o); ensureIds(); sel = objects.length - 1; selO = new Set([o.id]); clearSel(); mode = 'obj'; closeSheet(); frame(); refresh(); save();
   }
+  const reunwrap = o => { if (o.uv) { MP.unwrap(o, { pad: .008 }); uvSel = new Set(); } };
   const needObj = () => { if (sel < 0 || !objects[sel]) { toast('Sélectionne un objet d\'abord'); return null; } return objects[sel]; };
   function frame() {
-    const vs = sel >= 0 && objects[sel] ? objects[sel].verts : objects.flatMap(o => o.verts); if (!vs.length) return;
+    const tg = tgt(), vs = tg.length ? tg.flatMap(i => objects[i].verts) : objects.flatMap(o => o.verts); if (!vs.length) return;
     const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
     vs.forEach(v => { for (let a = 0; a < 3; a++) { mn[a] = Math.min(mn[a], v[a]); mx[a] = Math.max(mx[a], v[a]); } });
     cam.t.set((mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2);
@@ -1083,22 +1301,37 @@ if (typeof module !== 'undefined') module.exports = MP;
   const done = () => { refresh(); save(); };
   const act = {
     colorB() { if (needObj()) openSheet('sColor'); },
-    dup() { const o = needObj(); if (!o) return; snap(); const c = clone(o); c.name = o.name + ' copie'; c.verts.forEach(v => v[0] += .5); objects.push(c); sel = objects.length - 1; done(); },
-    mirror() { const o = needObj(); if (!o) return; snap(); const c = MP.mirrorX(o); c.name = o.name + ' miroir'; objects.push(c); sel = objects.length - 1; done(); toast('Copie en miroir (plan X=0)'); },
-    del() { const o = needObj(); if (!o) return; snap(); objects.splice(sel, 1); sel = objects.length - 1; clearSel(); done(); },
-    smooth() { const o = needObj(); if (!o) return; snap(); o.smooth = !o.smooth; done(); toast(o.smooth ? 'Ombrage lissé' : 'Ombrage facetté'); },
-    subdiv() { const o = needObj(); if (!o) return; if (o.faces.length > 4000) return toast('Trop de faces'); snap(); MP.subdivide(o); clearSel(); done(); },
-    weld() { const o = needObj(); if (!o) return; snap(); const n = o.verts.length; MP.weld(o); clearSel(); done(); toast(`${n - o.verts.length} sommets soudés`); },
-    flipO() { const o = needObj(); if (!o) return; snap(); MP.flipFaces(o); done(); toast('Normales inversées'); },
-    ground() { const o = needObj(); if (!o) return; snap(); const m = Math.min(...o.verts.map(v => v[1])); o.verts.forEach(v => v[1] -= m); done(); },
-    center() { const o = needObj(); if (!o) return; snap(); const b = MP.baseCenter(o); o.verts.forEach(v => { v[0] -= b[0]; v[2] -= b[2]; }); done(); },
+    dup() { const L = tgt(); if (!L.length) return needObj(); snap(); const cs = L.map(i => { const c = clone(objects[i]); delete c.id; c.name = objects[i].name + ' copie'; c.verts.forEach(v => v[0] += .5); return c; }); objects.push(...cs); ensureIds(); selO = new Set(cs.map(c => c.id)); sel = objects.length - 1; done(); },
+    mirror() { const L = tgt(); if (!L.length) return needObj(); snap(); const cs = L.map(i => { const c = MP.mirrorX(objects[i]); delete c.id; c.name = objects[i].name + ' miroir'; return c; }); objects.push(...cs); ensureIds(); selO = new Set(cs.map(c => c.id)); sel = objects.length - 1; done(); toast('Copie en miroir (plan X=0)'); },
+    del() { const L = tgt(); if (!L.length) return needObj(); snap(); const S = new Set(L); objects = objects.filter((o, i) => !S.has(i)); sel = objects.length - 1; selO = new Set(); clearSel(); done(); },
+    smooth() { const L = tgt(); if (!L.length) return needObj(); snap(); const v = !objects[L[0]].smooth; L.forEach(i => { objects[i].smooth = v; }); done(); toast(v ? 'Ombrage lissé' : 'Ombrage facetté'); },
+    subdiv() { const L = tgt(); if (!L.length) return needObj(); if (L.some(i => objects[i].faces.length > 4000)) return toast('Trop de faces'); snap(); L.forEach(i => MP.subdivide(objects[i])); clearSel(); done(); },
+    weld() { const L = tgt(); if (!L.length) return needObj(); snap(); let n = 0; L.forEach(i => { const o = objects[i], k = o.verts.length; MP.weld(o); n += k - o.verts.length; }); clearSel(); done(); toast(`${n} sommets soudés`); },
+    flipO() { const L = tgt(); if (!L.length) return needObj(); snap(); L.forEach(i => MP.flipFaces(objects[i])); done(); toast('Normales inversées'); },
+    ground() { const L = tgt(); if (!L.length) return needObj(); snap(); const m = Math.min(...L.flatMap(i => objects[i].verts.map(v => v[1]))); L.forEach(i => objects[i].verts.forEach(v => v[1] -= m)); done(); },
+    center() { const L = tgt(); if (!L.length) return needObj(); snap(); const b = MP.baseCenter({ verts: L.flatMap(i => objects[i].verts) }); L.forEach(i => objects[i].verts.forEach(v => { v[0] -= b[0]; v[2] -= b[2]; })); done(); },
+    unwrap() {
+      const L = tgt(); if (!L.length) return needObj();
+      if (L.some(i => objects[i].faces.length > 3000)) return toast('Trop de faces pour déplier (> 3000)');
+      paramOp({ label: 'Déplier — marge entre îlots', min: 0, max: .03, step: .002, val: .008, fmt: v => v.toFixed(3), run: v => { L.forEach(i => { const o = objects[i]; MP.unwrap(o, { pad: v }); }); pop.msg = 'Déplié. Ouvre l\'onglet UV et active le damier pour vérifier.'; } });
+      uvSel = new Set();
+    },
+    seam() { const o = needObj(); if (!o || mode !== 'edge' || !need(1)) return; snap(); const S = new Set(o.seams || []); selE.forEach(k => S.add(k)); o.seams = [...S]; o.sig = MP.topoSig(o); reunwrap(o); done(); toast(`${S.size} coutures (rouge)`); },
+    unseam() { const o = needObj(); if (!o || mode !== 'edge' || !need(1)) return; snap(); const S = new Set(o.seams || []); selE.forEach(k => S.delete(k)); o.seams = [...S]; o.sig = MP.topoSig(o); reunwrap(o); done(); toast('Arêtes recollées'); },
+    autoSeam() {
+      const o = needObj(); if (!o) return;
+      paramOp({ label: 'Coutures auto — angle', min: 20, max: 120, step: 1, val: 66, fmt: v => v + '°', run: v => { const q = objects[sel]; q.seams = MP.autoSeams(q, v); q.sig = MP.topoSig(q); reunwrap(q); pop.msg = `${q.seams.length} arêtes de coupure`; } });
+    },
+    uvClear() { const o = needObj(); if (!o) return; snap(); delete o.uv; delete o.isl; delete o.seams; delete o.sig; uvSel = new Set(); done(); toast('UV et coutures effacées'); },
+    group() { if (!tgt().length) return needObj(); const g = objects[tgt()[0]].group || ''; $('#gName').value = g || `Groupe ${new Set(objects.map(o => o.group).filter(Boolean)).size + 1}`; $('#gExisting').innerHTML = [...new Set(objects.map(o => o.group).filter(Boolean))].map(n => `<button data-gpick="${n.replace(/"/g, '&quot;')}">${n.replace(/</g, '&lt;')}</button>`).join(''); gTarget = null; openSheet('sGroup'); },
+    ungroup() { const L = tgt(); if (!L.length) return needObj(); snap(); L.forEach(i => { delete objects[i].group; }); done(); toast('Retiré du groupe'); },
     rep() {
       const o = needObj(); if (!o) return; const w = Math.max(...o.verts.map(v => v[0])) - Math.min(...o.verts.map(v => v[0]));
-      paramOp({ label: 'Répéter (copies en X)', min: 2, max: 12, step: 1, val: 3, fmt: v => v + '×', run: n => { const b = objects[sel]; for (let i = 1; i < n; i++) { const c = clone(b); c.name = b.name + ' ' + (i + 1); c.verts.forEach(v => v[0] += w * 1.02 * i); objects.push(c); } } });
+      paramOp({ label: 'Répéter (copies en X)', min: 2, max: 12, step: 1, val: 3, fmt: v => v + '×', run: n => { const b = objects[sel]; for (let i = 1; i < n; i++) { const c = clone(b); delete c.id; c.name = b.name + ' ' + (i + 1); c.verts.forEach(v => v[0] += w * 1.02 * i); objects.push(c); } } });
     },
     bevelAll() {
-      const o = needObj(); if (!o) return;
-      paramOp({ label: 'Biseau — largeur', min: .01, max: .4, step: .005, val: .06, fmt: v => v.toFixed(3) + ' m', run: v => { const n = MP.bevel(objects[sel], allEdges(objects[sel]), v); clearSel(); if (!n) pop.msg = 'Maillage ouvert : rien à biseauter'; } });
+      const L = tgt(); if (!L.length) return needObj();
+      paramOp({ label: 'Biseau — largeur', min: .01, max: .4, step: .005, val: .06, fmt: v => v.toFixed(3) + ' m', run: v => { let n = 0; L.forEach(i => { n += MP.bevel(objects[i], allEdges(objects[i]), v) ? 1 : 0; }); clearSel(); if (!n) pop.msg = 'Maillage ouvert : rien à biseauter'; } });
     },
     bevelE() {
       const o = needObj(); if (!o || !need(1)) return;
@@ -1160,12 +1393,15 @@ if (typeof module !== 'undefined') module.exports = MP;
 
   /* ---------- Valeurs numériques ---------- */
   function applyNumeric() {
-    const o = needObj(), idx = affected(); if (!o || !idx || !gizmo) return toast('Rien de sélectionné');
+    const ps = parts(); if (!ps.length || !gizmo) return toast('Rien de sélectionné');
     commitParam(); snap();
-    const v = ['#nx', '#ny', '#nz'].map(s => parseFloat($(s).value)), P = gizmo.p, def = tool === 'scale' ? 1 : 0, n = v.map(x => isNaN(x) ? def : x);
-    if (tool === 'move') idx.forEach(i => { for (let c = 0; c < 3; c++) o.verts[i][c] += n[c]; });
-    else if (tool === 'rotate') { const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(n[0] * Math.PI / 180, n[1] * Math.PI / 180, n[2] * Math.PI / 180, 'XYZ')); idx.forEach(i => { const p = new V3(...o.verts[i]).sub(P).applyQuaternion(q).add(P); o.verts[i] = [p.x, p.y, p.z]; }); }
-    else idx.forEach(i => { for (let c = 0; c < 3; c++) o.verts[i][c] = P.getComponent(c) + (o.verts[i][c] - P.getComponent(c)) * n[c]; });
+    const v = ['#nx', '#ny', '#nz'].map(q => parseFloat($(q).value)), P = gizmo.p, def = tool === 'scale' ? 1 : 0, n = v.map(x => isNaN(x) ? def : x);
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(n[0] * Math.PI / 180, n[1] * Math.PI / 180, n[2] * Math.PI / 180, 'XYZ'));
+    ps.forEach(({ o, idx }) => {
+      if (tool === 'move') idx.forEach(i => { for (let c = 0; c < 3; c++) o.verts[i][c] += n[c]; });
+      else if (tool === 'rotate') idx.forEach(i => { const p = new V3(...o.verts[i]).sub(P).applyQuaternion(q).add(P); o.verts[i] = [p.x, p.y, p.z]; });
+      else idx.forEach(i => { for (let c = 0; c < 3; c++) o.verts[i][c] = P.getComponent(c) + (o.verts[i][c] - P.getComponent(c)) * n[c]; });
+    });
     done(); numDefault();
   }
 
@@ -1209,14 +1445,21 @@ if (typeof module !== 'undefined') module.exports = MP;
     if (multiOn()) { set.has(item) ? set.delete(item) : set.add(item); return set; }
     return set.size === 1 && set.has(item) ? new Set() : new Set([item]);
   }
+  function toggleObj(i) {
+    const o = objects[i];
+    if (!multiOn()) { sel = i; selO = new Set([o.id]); return; }
+    const on = tgt().includes(i);
+    if (on) { selO.delete(o.id); if (sel === i) { const r = tgt().filter(k => k !== i); sel = r.length ? r[r.length - 1] : -1; } }
+    else { selO.add(o.id); sel = i; }
+  }
   let lastEdge = null;
   function tap(x, y) {
     if (pop) return;
     setRay(x, y);
     const hits = ray.intersectObjects(meshes, false);
-    if (!hits.length) { if (mode === 'obj') sel = -1; else if (!multiOn()) clearSel(); refresh(); return; }
+    if (!hits.length) { if (mode === 'obj') { if (!multiOn()) { sel = -1; selO = new Set(); } } else if (!multiOn()) clearSel(); refresh(); return; }
     const h = hits[0], { i, tri } = h.object.userData;
-    if (mode === 'obj') { sel = i; refresh(); return; }
+    if (mode === 'obj') { toggleObj(i); refresh(); return; }
     if (i !== sel) { sel = i; clearSel(); }
     const o = objects[sel], fi = tri[h.faceIndex], f = o.faces[fi];
     if (mode === 'face') selF = toggleIn(selF, fi);
@@ -1255,21 +1498,22 @@ if (typeof module !== 'undefined') module.exports = MP;
   $('#primGrid').innerHTML = Object.keys(LABELS).map(k => `<button data-prim="${k}"><i>${{ cube: '▣', cylinder: '⬭', cone: '▲', sphere: '●', plane: '▭', torus: '◎' }[k]}</i>${LABELS[k]}</button>`).join('');
   $('#primGrid').addEventListener('click', e => { const b = e.target.closest('[data-prim]'); if (b) addPrim(b.dataset.prim); });
   $('#palette').innerHTML = PALETTE.map(c => `<button class="sw" data-col="${c}" style="background:${c}"></button>`).join('');
-  $('#palette').addEventListener('click', e => { const b = e.target.closest('[data-col]'); if (!b) return; const o = needObj(); if (!o) return; snap(); o.color = b.dataset.col; refresh(); save(); });
-  $('#colorIn').addEventListener('input', e => { const o = objects[sel]; if (!o) return; o.color = e.target.value; refresh(); });
-  $('#colorIn').addEventListener('change', save); $('#colorIn').addEventListener('pointerdown', () => { if (objects[sel]) snap(); });
+  $('#palette').addEventListener('click', e => { const b = e.target.closest('[data-col]'); if (!b) return; const L = tgt(); if (!L.length) return needObj(); snap(); L.forEach(i => { objects[i].color = b.dataset.col; }); refresh(); save(); });
+  $('#colorIn').addEventListener('input', e => { tgt().forEach(i => { objects[i].color = e.target.value; }); refresh(); });
+  $('#colorIn').addEventListener('change', save); $('#colorIn').addEventListener('pointerdown', () => { if (tgt().length) snap(); });
   /* ---------- Export ---------- */
   let fmt = 'fbx';
   function buildExport() {
-    let list = $('#onlySel').checked && objects[sel] ? [objects[sel]] : objects;
+    const sc = $('#exScope').value; let list = objects;
+    if (sc === 'sel') list = tgt().map(i => objects[i]); else if (sc.startsWith('g:')) list = objects.filter(o => o.group === sc.slice(2));
     if (!$('#inclHid').checked) list = list.filter(o => !o.hidden);
     if (!list.length) { toast('Rien à exporter'); return null; }
-    const opt = { pivot: $('#pivotB').checked };
-    list = list.map(o => ({ ...o, name: o.name.replace(/[^\w\- ]+/g, '') || 'Mesh' }));
+    const opt = { pivot: $('#pivotB').checked, groups: $('#grpB').checked };
+    list = list.map(o => ({ ...o, name: o.name.replace(/[^\w\- ]+/g, '') || 'Mesh', group: o.group ? o.group.replace(/[^\w\- ]+/g, '') || 'Groupe' : undefined }));
     const name = ($('#fname').value.trim().replace(/[^\w\-]+/g, '_') || 'prop');
     if (fmt === 'fbx') return { name: name + '.fbx', data: MP.exportFBX(list, opt), mime: 'application/octet-stream' };
     if (fmt === 'glb') return { name: name + '.glb', data: MP.exportGLB(list, opt), mime: 'model/gltf-binary' };
-    return { name: name + '.obj', data: new TextEncoder().encode(MP.exportOBJ(list)), mime: 'text/plain' };
+    return { name: name + '.obj', data: new TextEncoder().encode(MP.exportOBJ(list, opt)), mime: 'text/plain' };
   }
   document.querySelectorAll('[data-fmt]').forEach(b => b.addEventListener('click', () => { fmt = b.dataset.fmt; document.querySelectorAll('[data-fmt]').forEach(x => x.classList.toggle('on', x === b)); }));
   const setStatus = t => { $('#exStatus').textContent = t; };
@@ -1290,9 +1534,71 @@ if (typeof module !== 'undefined') module.exports = MP;
     try { await navigator.clipboard.writeText(txt); setStatus(fmt === 'obj' ? 'Texte OBJ copié.' : `Copié en base64 (${f.name}).`); } catch (e) { setStatus('Copie refusée par le navigateur.'); }
   });
 
+  /* ---------- Éditeur UV 2D ---------- */
+  const uvc = $('#uvc'), uvx = uvc.getContext('2d'); let uvDrag = null;
+  const UVM = .06; // marge d'affichage autour de [0,1]
+  const uvBox = () => { const r = uvc.getBoundingClientRect(); return { w: r.width, h: r.height, k: Math.min(r.width, r.height) / (1 + 2 * UVM) }; };
+  const u2s = (u, v, B) => [(u + UVM) * B.k + (B.w - B.k * (1 + 2 * UVM)) / 2, (1 + UVM - v) * B.k];
+  const s2u = (x, y, B) => [(x - (B.w - B.k * (1 + 2 * UVM)) / 2) / B.k - UVM, 1 + UVM - y / B.k];
+  const ISC = ['#3b4660', '#4a3b60', '#3b6052', '#60523b', '#603b4a', '#3b5a60'];
+  function drawUV() {
+    if (tab !== 'uv') return;
+    const r = uvc.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2); if (!r.width) return;
+    if (uvc.width !== Math.round(r.width * dpr)) { uvc.width = Math.round(r.width * dpr); uvc.height = Math.round(r.height * dpr); }
+    const B = uvBox(); uvx.setTransform(dpr, 0, 0, dpr, 0, 0); uvx.clearRect(0, 0, B.w, B.h);
+    const [x0, y0] = u2s(0, 1, B), [x1, y1] = u2s(1, 0, B);
+    uvx.fillStyle = '#15181e'; uvx.fillRect(x0, y0, x1 - x0, y1 - y0);
+    uvx.strokeStyle = '#2c323d'; uvx.lineWidth = 1; for (let i = 0; i <= 4; i++) { const a = u2s(i / 4, 0, B), b = u2s(i / 4, 1, B), c = u2s(0, i / 4, B), d = u2s(1, i / 4, B); uvx.beginPath(); uvx.moveTo(a[0], a[1]); uvx.lineTo(b[0], b[1]); uvx.moveTo(c[0], c[1]); uvx.lineTo(d[0], d[1]); uvx.stroke(); }
+    uvx.strokeStyle = '#59606e'; uvx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    const o = objects[sel], has = o && o.uv && o.isl;
+    const n = has ? Math.max(...o.isl) + 1 : 0; $('#uvInfo').textContent = has ? `UV · ${n} îlot${n > 1 ? 's' : ''}${uvSel.size ? ' · ' + uvSel.size + ' sél.' : ''}` : 'UV · pas encore déplié';
+    if (!has) { uvx.fillStyle = '#8b93a1'; uvx.font = '13px system-ui'; uvx.textAlign = 'center'; uvx.fillText('Touche « Déplier » ci-dessous', B.w / 2, B.h / 2); return; }
+    o.faces.forEach((f, fi) => {
+      const sl = uvSel.has(o.isl[fi]); uvx.beginPath(); o.uv[fi].forEach((p, k) => { const q = u2s(p[0], p[1], B); k ? uvx.lineTo(q[0], q[1]) : uvx.moveTo(q[0], q[1]); }); uvx.closePath();
+      uvx.fillStyle = sl ? 'rgba(42,212,255,.55)' : ISC[o.isl[fi] % ISC.length]; uvx.fill(); uvx.strokeStyle = sl ? '#bff3ff' : '#8892a6'; uvx.lineWidth = sl ? 1.4 : .8; uvx.stroke();
+    });
+  }
+  function uvHit(x, y) {
+    const o = objects[sel]; if (!o || !o.uv) return -1; const B = uvBox(), [u, v] = s2u(x, y, B);
+    for (let fi = o.faces.length - 1; fi >= 0; fi--) { const P = o.uv[fi]; let ins = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > v) !== (P[j][1] > v) && u < (P[j][0] - P[i][0]) * (v - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) ins = !ins; if (ins) return o.isl[fi]; }
+    return -1;
+  }
+  uvc.addEventListener('pointerdown', e => {
+    const o = objects[sel]; if (!o || !o.uv) return; uvc.setPointerCapture(e.pointerId); const r = uvc.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, id = uvHit(x, y);
+    uvDrag = { x0: x, y0: y, id, moved: false, wasSel: uvSel.has(id), started: false };
+  });
+  uvc.addEventListener('pointermove', e => {
+    if (!uvDrag) return; const r = uvc.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, d = uvDrag;
+    if (!d.moved && Math.hypot(x - d.x0, y - d.y0) < 6) return; d.moved = true;
+    if (d.id < 0) return; const o = objects[sel];
+    if (!d.started) { if (!d.wasSel && !multiOn()) uvSel = new Set([d.id]); else uvSel.add(d.id); snap(); d.started = true; d.lx = d.x0; d.ly = d.y0; }
+    const B = uvBox(), du = (x - d.lx) / B.k, dv = -(y - d.ly) / B.k; d.lx = x; d.ly = y; MP.uvTransform(o, uvSel, { du, dv }); drawUV(); if (checkerOn) refresh();
+  });
+  const uvUp = () => { const d = uvDrag; uvDrag = null; if (!d) return;
+    if (!d.moved) { if (d.id < 0) { if (!multiOn()) uvSel = new Set(); } else if (multiOn()) { uvSel.has(d.id) ? uvSel.delete(d.id) : uvSel.add(d.id); } else uvSel = uvSel.size === 1 && uvSel.has(d.id) ? new Set() : new Set([d.id]); }
+    else if (d.started) save(); drawUV(); };
+  uvc.addEventListener('pointerup', uvUp); uvc.addEventListener('pointercancel', uvUp);
+  function uvDo(t) { const o = objects[sel]; if (!o || !o.uv) return toast('Déplie d\'abord'); const ids = uvSel.size ? uvSel : null; if (!ids && t !== 'all') return toast('Touche un îlot dans la fenêtre UV'); snap(); MP.uvTransform(o, ids || new Set(o.isl), t); refresh(); save(); }
+  document.querySelectorAll('[data-uv]').forEach(b => b.addEventListener('click', () => {
+    commitParam(); const k = b.dataset.uv, o = objects[sel];
+    if (k === 'unwrap') { if (!o) return toast('Sélectionne un objet'); act.unwrap(); return; }
+    if (k === 'checker') { checkerOn = !checkerOn; b.classList.toggle('on', checkerOn); if (checkerOn && o && !o.uv) toast('Déplie l\'objet pour voir le damier'); refresh(); return; }
+    if (!o) return toast('Sélectionne un objet');
+    if (k === 'pack') { if (!o.uv) return toast('Déplie d\'abord'); snap(); MP.uvPack(o); refresh(); save(); }
+    else if (k === 'norm') { if (!o.uv) return toast('Déplie d\'abord'); snap(); MP.uvNormalize(o); refresh(); save(); }
+    else if (k === 'clear') act.uvClear();
+    else if (k === 'rot') uvDo({ rot: 90 }); else if (k === 'big') uvDo({ sc: 1.25 }); else if (k === 'small') uvDo({ sc: .8 });
+    else if (k === 'fu') uvDo({ flipU: true }); else if (k === 'fv') uvDo({ flipV: true });
+    else if (k === 'all') { if (o.uv) { uvSel = new Set(o.isl); drawUV(); } }
+  }));
+
   /* ---------- Branchements ---------- */
   $('#undo').onclick = () => { commitParam(); undo(); }; $('#redo').onclick = () => { commitParam(); redo(); };
-  const openExport = () => { commitParam(); setStatus(''); openSheet('sExport'); };
+  const openExport = () => {
+    commitParam(); setStatus(''); const gs = [...new Set(objects.map(o => o.group).filter(Boolean))], n = tgt().length, keep = $('#exScope').value;
+    $('#exScope').innerHTML = `<option value="all">Toute la scène</option>${n ? `<option value="sel">Objets sélectionnés (${n})</option>` : ''}${gs.map(g => `<option value="g:${esc(g)}">Groupe : ${esc(g)}</option>`).join('')}`;
+    $('#exScope').value = [...$('#exScope').options].some(o => o.value === keep) ? keep : (n ? 'sel' : 'all'); $('#grpRow').hidden = !gs.length; openSheet('sExport');
+  };
   $('#export').onclick = openExport; $('#exportB').onclick = openExport;
   $('#add').onclick = () => openSheet('sAdd');
   document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
@@ -1308,16 +1614,35 @@ if (typeof module !== 'undefined') module.exports = MP;
   $('#edgesB').onclick = () => { edgesOn = !edgesOn; refresh(); };
   $('#frameB').onclick = frame;
   document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => { const v = { front: [Math.PI / 2, Math.PI / 2], side: [0, Math.PI / 2], top: [Math.PI / 2, .08], iso: [.8, 1.15] }[b.dataset.view]; cam.th = v[0]; cam.ph = v[1]; }));
-  $('#reset').onclick = () => { if (confirm('Effacer toute la scène ?')) { commitParam(); snap(); objects = []; sel = -1; clearSel(); counter = 0; refresh(); save(); } };
+  $('#reset').onclick = () => { if (confirm('Effacer toute la scène ?')) { commitParam(); snap(); objects = []; sel = -1; selO = new Set(); clearSel(); counter = 0; refresh(); save(); } };
   // outliner
+  const members = g => objects.map((o, i) => i).filter(i => objects[i].group === g);
   $('#olist').addEventListener('click', e => {
-    const row = e.target.closest('.orow'); if (!row) return; const i = +row.dataset.i, b = e.target.closest('[data-o]'); if (!b) return; const k = b.dataset.o, o = objects[i];
-    if (k === 'sel') { sel = i; clearSel(); if (o.hidden) toast('Objet masqué'); frame(); refresh(); }
+    const b = e.target.closest('[data-o]'); if (!b) return; const k = b.dataset.o, gr = e.target.closest('.orow'); if (!gr) return;
+    if (gr.dataset.g !== undefined) {
+      const g = gr.dataset.g, mem = members(g);
+      if (k === 'gcol') { collapsed.has(g) ? collapsed.delete(g) : collapsed.add(g); renderOutliner(); }
+      else if (k === 'gsel') { mode = 'obj'; clearSel(); const ids = mem.filter(i => !objects[i].hidden).map(i => objects[i].id); if (!ids.length) return toast('Groupe masqué'); if (!multiOn()) selO = new Set(); ids.forEach(id => selO.add(id)); sel = mem.filter(i => !objects[i].hidden).pop(); frame(); refresh(); }
+      else if (k === 'geye') { snap(); const hide = mem.some(i => !objects[i].hidden); mem.forEach(i => { objects[i].hidden = hide; }); refresh(); save(); }
+      else if (k === 'gren') { gTarget = { rename: g }; $('#gName').value = g; $('#gExisting').innerHTML = ''; openSheet('sGroup'); }
+      else if (k === 'gun') { snap(); mem.forEach(i => { delete objects[i].group; }); refresh(); save(); toast('Groupe dissous (objets conservés)'); }
+      return;
+    }
+    const i = +gr.dataset.i, o = objects[i];
+    if (k === 'sel') { if (o.hidden) toast('Objet masqué'); mode === 'obj' || (mode = 'obj', clearSel()); toggleObj(i); if (!multiOn()) frame(); refresh(); }
     else if (k === 'eye') { snap(); o.hidden = !o.hidden; if (o.hidden && sel === i) clearSel(); refresh(); save(); }
     else if (k === 'ren') { renaming = renaming === i ? -1 : i; renderOutliner(); }
-    else if (k === 'dup') { sel = i; act.dup(); }
-    else if (k === 'del') { sel = i; act.del(); }
+    else if (k === 'dup') { sel = i; selO = new Set([o.id]); mode = 'obj'; act.dup(); }
+    else if (k === 'del') { sel = i; selO = new Set([o.id]); mode = 'obj'; act.del(); }
   });
+  $('#gExisting').addEventListener('click', e => { const b = e.target.closest('[data-gpick]'); if (b) $('#gName').value = b.dataset.gpick; });
+  $('#gOk').onclick = () => {
+    const n = $('#gName').value.trim(); if (!n) return toast('Donne un nom au groupe');
+    snap();
+    if (gTarget && gTarget.rename) objects.forEach(o => { if (o.group === gTarget.rename) o.group = n; });
+    else tgt().forEach(i => { objects[i].group = n; });
+    closeSheet(); gTarget = null; refresh(); save(); toast(`Groupe « ${n} »`);
+  };
   const commitRename = () => { const r = $('#rn'); if (r && renaming >= 0 && objects[renaming]) { const v = r.value.trim(); if (v && v !== objects[renaming].name) { snap(); objects[renaming].name = v; save(); } } renaming = -1; renderOutliner(); };
   $('#olist').addEventListener('keydown', e => { if (e.target.id === 'rn' && e.key === 'Enter') commitRename(); });
   $('#olist').addEventListener('focusout', e => { if (e.target.id === 'rn') commitRename(); });
@@ -1329,7 +1654,7 @@ if (typeof module !== 'undefined') module.exports = MP;
   // PWA : service worker (hors-ligne) + bouton Partager prioritaire sur iOS
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   if (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) { $('#dl').classList.remove('on'); $('#sh').classList.add('on'); $('#dl').before($('#sh')); }
-  window.__mp = { setSel: (f) => { selF = new Set(f); refresh(); }, runTool, paramOp, setTab, get pop() { return pop; }, applyNumeric, get objects() { return objects; }, act, addPrim, setMode, tap, get sel() { return { mode, selV: [...selV], selE: [...selE], selF: [...selF] }; }, get gizmo() { return gizmo; }, camera, pickGizmo, gz, setTool: t => { tool = t; updateUI(); }, setMulti: v => { multiLatch = v; updateUI(); } };
+  window.__mp = { setSelE: k => { selE = new Set(k); refresh(); }, setSelF: f => { selF = new Set(f); refresh(); }, get uvSel() { return [...uvSel]; }, setChecker: v => { checkerOn = v; refresh(); }, drawUV,  setSel: (f) => { selF = new Set(f); refresh(); }, runTool, paramOp, setTab, get pop() { return pop; }, applyNumeric, get objects() { return objects; }, act, addPrim, setMode, tap, get sel() { return { mode, selV: [...selV], selE: [...selE], selF: [...selF] }; }, get gizmo() { return gizmo; }, camera, pickGizmo, gz, setTool: t => { tool = t; updateUI(); }, setMulti: v => { multiLatch = v; updateUI(); } };
 })();
 </script>
 </body></html>
