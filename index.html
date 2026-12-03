@@ -69,7 +69,7 @@ label.chk{display:flex;gap:8px;align-items:center;margin:10px 0;color:#c9ced8}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
 .grid button{height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;padding:0 3px;white-space:normal;line-height:1.1;text-align:center}
 .grid button i{font-style:normal;font-size:19px;line-height:1}
-.grid button.hot{background:#2d3b55;border-color:#3d5a8f}
+
 .olist{display:flex;flex-direction:column;gap:5px}
 .orow{display:flex;align-items:center;gap:6px;background:#20242c;border:1px solid #2f3540;border-radius:11px;padding:3px 4px}
 .orow.on{border-color:#ff9f1a;background:#2b2619}
@@ -91,6 +91,10 @@ label.chk{display:flex;gap:8px;align-items:center;margin:10px 0;color:#c9ced8}
 #multi{bottom:auto;top:46px}
 .orow.in{margin-left:14px}.orow.grp{background:#20252e}.orow.grp .nm{font-weight:600}#exScope{width:100%;height:40px;background:#232832;color:#e8ebf1;border:1px solid #333a46;border-radius:10px;padding:0 10px;font-size:15px;margin:2px 0 8px}
 #drawer.uv{max-height:min(60dvh,500px)}#uvc{display:block;width:100%;height:min(40vw,170px);background:#101318;border:1px solid #2b303a;border-radius:10px;touch-action:none;margin-bottom:8px}.grid.g4{grid-template-columns:repeat(4,1fr)}
+*{-webkit-tap-highlight-color:transparent}button:focus{outline:none}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:0 0 8px;padding-bottom:2px;-webkit-overflow-scrolling:touch}.chips button{flex:none;height:32px;padding:0 14px;border-radius:16px;font-size:13px}
+#uvbar{display:none;background:#14161a;border-top:1px solid #262a32;padding:6px 8px calc(6px + env(safe-area-inset-bottom));align-items:center;gap:10px}#uvbar span{color:#8b93a1;font-size:13px}#uvbar button{height:40px;padding:0 14px}
+body.uvl #modes,body.uvl #tabs{display:none}body.uvl #uvbar{display:flex}body.uvl #drawer{max-height:min(58dvh,520px)}body.uvl #uvc{height:min(52vw,230px)}
 </style></head><body>
 <div id="app">
   <div id="top">
@@ -107,7 +111,7 @@ label.chk{display:flex;gap:8px;align-items:center;margin:10px 0;color:#c9ced8}
       <h4><span id="oCount">Objets</span><button id="add" style="height:32px">＋ Ajouter</button></h4>
       <div class="olist" id="olist"></div>
     </div>
-    <div class="pane" id="p_edit" hidden><h4 id="editTitle">Édition</h4><div class="grid" id="toolGrid"></div></div>
+    <div class="pane" id="p_edit" hidden><h4 id="editTitle">Outils</h4><div class="chips" id="shelfCats"></div><div class="grid" id="toolGrid"></div></div>
     <div class="pane" id="p_xform" hidden>
       <h4>Transformer</h4>
       <div class="srow"><button data-tool="move">✥ Déplacer</button><button data-tool="rotate">⟳ Tourner</button><button data-tool="scale">⤢ Taille</button></div>
@@ -118,14 +122,10 @@ label.chk{display:flex;gap:8px;align-items:center;margin:10px 0;color:#c9ced8}
       <div class="srow"><button id="snapB">Aimant</button><button id="snapS" data-step="move">Pas 0.05 m</button><button id="snapR" data-step="rot">15°</button></div>
     </div>
     <div class="pane" id="p_uv" hidden>
-      <h4><span id="uvInfo">UV</span><button data-uv="checker" style="height:32px">▦ Damier 3D</button></h4>
+      <h4><span id="uvInfo">UV</span><button id="uvChk" style="height:32px">▦ Damier 3D</button></h4>
       <canvas id="uvc"></canvas>
-      <div class="grid g4" id="uvGrid">
-        <button data-uv="unwrap" class="hot"><i>🗺</i>Déplier</button><button data-uv="pack"><i>⊞</i>Empaqueter</button><button data-uv="norm"><i>⤢</i>Normaliser</button><button data-uv="clear"><i>✕</i>Effacer UV</button>
-        <button data-uv="all"><i>▣</i>Tout sél.</button><button data-uv="rot"><i>⟳</i>90°</button><button data-uv="big"><i>＋</i>Agrandir</button><button data-uv="small"><i>－</i>Réduire</button>
-        <button data-uv="fu"><i>⇋</i>Miroir U</button><button data-uv="fv"><i>⇅</i>Miroir V</button>
-      </div>
-      <div class="help">Coupures : mode Arête → « Marquer coupure » (rouge) ou « Coutures auto ». Touche un îlot pour le sélectionner (Multi = plusieurs), glisse pour le déplacer.</div>
+      <div class="chips" id="uvCats"></div>
+      <div class="grid g4" id="uvTools"></div>
     </div>
     <div class="pane" id="p_view" hidden>
       <h4>Affichage</h4>
@@ -141,8 +141,9 @@ label.chk{display:flex;gap:8px;align-items:center;margin:10px 0;color:#c9ced8}
     </div>
   </div>
   <div id="modes"><div class="seg" style="max-width:none;margin:0"><button data-mode="obj">Objet</button><button data-mode="vert">Sommet</button><button data-mode="edge">Arête</button><button data-mode="face">Face</button></div></div>
+  <div id="uvbar"><button id="uvExit">← Retour</button><span>Éditeur UV</span></div>
   <div id="tabs">
-    <button data-tab="obj"><i>☰</i>Objets</button><button data-tab="edit"><i>✎</i>Édition</button><button data-tab="xform"><i>✥</i>Transf.</button><button data-tab="uv"><i>🗺</i>UV</button><button data-tab="view"><i>◉</i>Vue</button><button data-tab="file"><i>▤</i>Fichier</button>
+    <button data-tab="obj"><i>☰</i>Objets</button><button data-tab="edit"><i>✎</i>Outils</button><button data-tab="xform"><i>✥</i>Transf.</button><button data-tab="uv"><i>🗺</i>UV</button><button data-tab="view"><i>◉</i>Vue</button><button data-tab="file"><i>▤</i>Fichier</button>
   </div>
   </div>
 <div id="veil" hidden></div>
@@ -458,6 +459,112 @@ const MP = (() => {
       o.faces[fi] = merged; o.faces.splice(gi, 1); n++;
     });
     cleanup(o); return n;
+  }
+
+  /* ---------- Outils pratiques (v5) ---------- */
+  function boundaryKeys(o) { const ef = edgeFacesMap(o), r = []; ef.forEach((fs, k) => { if (fs.length === 1) r.push(k); }); return r; }
+  function dissolveLoose(o, only, force) { // retire les sommets de valence 2 (restes d'arêtes dissoutes)
+    const nb = new Map(), inF = new Map();
+    o.faces.forEach((f, fi) => f.forEach((a, i) => { const b = f[(i + 1) % f.length], c = f[(i + f.length - 1) % f.length]; if (!nb.has(a)) nb.set(a, new Set()); nb.get(a).add(b); nb.get(a).add(c); if (!inF.has(a)) inF.set(a, new Set()); inF.get(a).add(fi); }));
+    const kill = new Set();
+    (only ? [...only] : [...nb.keys()]).forEach(v => {
+      if (!nb.has(v) || nb.get(v).size !== 2) return; const fs = [...inF.get(v)];
+      if (!force) {
+        if (fs.some(fi => o.faces[fi].length <= 3)) return;
+        if (fs.length === 1) { const [a, b] = [...nb.get(v)].map(i => o.verts[i]), c = o.verts[v], u = [a[0] - c[0], a[1] - c[1], a[2] - c[2]], w = [b[0] - c[0], b[1] - c[1], b[2] - c[2]]; const d = (u[0] * w[0] + u[1] * w[1] + u[2] * w[2]) / ((Math.hypot(...u) * Math.hypot(...w)) || 1); if (d > -.985) return; }
+      } else if (fs.some(fi => o.faces[fi].length <= 3)) return;
+      kill.add(v);
+    });
+    if (!kill.size) return 0;
+    o.faces = o.faces.map(f => f.filter(v => !kill.has(v))); cleanup(o); return kill.size;
+  }
+  function removeEdgesClean(o, keys) {
+    const pos = o.verts.map(v => v.slice()), ef = edgeFacesMap(o), inner = [], border = [], endPts = [];
+    keys.forEach(k => { const [a, b] = k.split(',').map(Number); endPts.push(pos[a], pos[b]); (ef.get(k) || []).length === 2 ? inner.push(k) : border.push(k); });
+    // dissolveEdges appelle cleanup : on fait la fusion à la main pour garder les indices
+    const keep = { verts: o.verts, faces: o.faces }; let n = 0;
+    inner.forEach(k => {
+      const [a, b] = k.split(',').map(Number); let fi = -1, gi = -1;
+      o.faces.forEach((f, i) => f.forEach((x, j) => { const y = f[(j + 1) % f.length]; if (x === a && y === b) fi = i; if (x === b && y === a) gi = i; }));
+      if (fi < 0 || gi < 0 || fi === gi) return;
+      const rot = (arr, v) => { const i = arr.indexOf(v); return arr.slice(i).concat(arr.slice(0, i)); };
+      const fs = rot(o.faces[fi], b), gs = rot(o.faces[gi], a); o.faces[fi] = fs.concat(gs.slice(1, -1)); o.faces.splice(gi, 1); n++;
+    });
+    if (border.length) { const S = new Set(border); o.faces = o.faces.filter(f => !f.some((a, i) => S.has(ek(a, f[(i + 1) % f.length])))); n += border.length; }
+    const ends = new Set(); keys.forEach(k => k.split(',').forEach(x => ends.add(+x)));
+    const r = dissolveLoose(o, ends, false); cleanup(o); return { n, r };
+  }
+  function dissolveVerts(o, vs) {
+    let n = 0;
+    [...new Set(vs)].forEach(v => {
+      const idx = []; o.faces.forEach((f, fi) => { if (f.includes(v)) idx.push(fi); }); if (!idx.length) return;
+      const rims = idx.map(fi => { const f = o.faces[fi], i = f.indexOf(v); return f.slice(i + 1).concat(f.slice(0, i)); }); // a1..ak
+      const used = new Array(rims.length).fill(false), starts = rims.map((r, k) => k);
+      // départ : un rim dont le premier sommet n'est le dernier d'aucun autre (bord), sinon le premier
+      let st = starts.find(k => !rims.some((r2, j) => j !== k && r2[r2.length - 1] === rims[k][0])); if (st == null) st = 0;
+      let poly = rims[st].slice(); used[st] = true; let guard = 0;
+      for (;;) { if (guard++ > 1000) break; const last = poly[poly.length - 1], nx = rims.findIndex((r, k) => !used[k] && r[0] === last); if (nx < 0) break; used[nx] = true; poly.push(...rims[nx].slice(1)); }
+      if (used.some(u => !u)) return; // éventail non manifold : on laisse
+      if (poly.length > 1 && poly[0] === poly[poly.length - 1]) poly.pop();
+      if (new Set(poly).size < 3) return;
+      const ids = new Set(idx); o.faces = o.faces.filter((f, i) => !ids.has(i)); o.faces.push(poly); n++;
+    });
+    cleanup(o); return n;
+  }
+  function fillHole(o, keys) {
+    const next = new Map(); let n = 0; const ef = edgeFacesMap(o);
+    keys.forEach(k => { if ((ef.get(k) || []).length !== 1) return; const fi = ef.get(k)[0], f = o.faces[fi]; f.forEach((a, i) => { const b = f[(i + 1) % f.length]; if (ek(a, b) === k) { if (!next.has(b)) next.set(b, []); next.get(b).push(a); } }); });
+    // le trou suit l'orientation inverse : b -> a
+    const used = new Set();
+    [...next.keys()].forEach(st => {
+      if (used.has(st)) return; const loop = [st]; used.add(st); let cur = st, guard = 0;
+      while (guard++ < 5000) { const c = (next.get(cur) || []).find(x => !used.has(x) || x === st); if (c == null || c === st) break; loop.push(c); used.add(c); cur = c; }
+      const closes = (next.get(cur) || []).includes(st);
+      if (loop.length >= 3 && closes) { o.faces.push(loop); n++; }
+    });
+    return n;
+  }
+  function relax(o, vs, iters = 1, k = .5) {
+    const ef = edgeFacesMap(o), fixed = new Set(), nb = new Map();
+    ef.forEach((fs, key) => { const [a, b] = key.split(',').map(Number); if (fs.length !== 2) { fixed.add(a); fixed.add(b); } if (!nb.has(a)) nb.set(a, new Set()); if (!nb.has(b)) nb.set(b, new Set()); nb.get(a).add(b); nb.get(b).add(a); });
+    for (let it = 0; it < iters; it++) {
+      const nv = o.verts.map(v => v.slice());
+      vs.forEach(v => { if (fixed.has(v) || !nb.has(v)) return; const c = [0, 0, 0]; nb.get(v).forEach(w => { for (let a = 0; a < 3; a++) c[a] += o.verts[w][a] / nb.get(v).size; }); for (let a = 0; a < 3; a++) nv[v][a] = o.verts[v][a] + (c[a] - o.verts[v][a]) * k; });
+      o.verts = nv;
+    }
+  }
+  function flattenVerts(o, vs) { // projette sur le plan moyen (axe de plus faible variance)
+    const L = [...vs]; if (L.length < 3) return false; const c = [0, 0, 0]; L.forEach(i => { for (let a = 0; a < 3; a++) c[a] += o.verts[i][a] / L.length; });
+    const C = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; L.forEach(i => { const d = [0, 1, 2].map(a => o.verts[i][a] - c[a]); for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) C[a][b] += d[a] * d[b]; });
+    const tr = C[0][0] + C[1][1] + C[2][2] + 1e-9, M = C.map((r, a) => r.map((x, b) => (a === b ? tr : 0) - x));
+    let n = [1, .7, .3]; for (let it = 0; it < 40; it++) { const m = [0, 1, 2].map(a => M[a][0] * n[0] + M[a][1] * n[1] + M[a][2] * n[2]), l = Math.hypot(...m) || 1; n = m.map(x => x / l); }
+    L.forEach(i => { const d = [0, 1, 2].map(a => o.verts[i][a] - c[a]), t = d[0] * n[0] + d[1] * n[1] + d[2] * n[2]; o.verts[i] = [0, 1, 2].map(a => o.verts[i][a] - n[a] * t); }); return true;
+  }
+  function extractFaces(o, fset) { // détache des faces dans un nouvel objet
+    const fs = [...fset].filter(i => o.faces[i]); if (!fs.length || fs.length >= o.faces.length) return null;
+    const map = new Map(), verts = [], faces = fs.map(fi => o.faces[fi].map(v => { if (!map.has(v)) { map.set(v, verts.length); verts.push(o.verts[v].slice()); } return map.get(v); }));
+    const keep = new Set(fs); o.faces = o.faces.filter((f, i) => !keep.has(i)); delete o.uv; delete o.isl; delete o.seams; delete o.sig; cleanup(o);
+    return { name: o.name + ' détaché', color: o.color, smooth: o.smooth, verts, faces, group: o.group };
+  }
+  function combineObjs(list) {
+    const r = { name: list[0].name, color: list[0].color, smooth: list[0].smooth, verts: [], faces: [], group: list[0].group };
+    list.forEach(o => { const off = r.verts.length; o.verts.forEach(v => r.verts.push(v.slice())); o.faces.forEach(f => r.faces.push(f.map(i => i + off))); }); return r;
+  }
+  function shrinkFaces(o, fset) { const ef = edgeFacesMap(o), out = new Set(); fset.forEach(fi => { const f = o.faces[fi]; if (f && f.every((a, i) => { const fs = ef.get(ek(a, f[(i + 1) % f.length])); return fs.length === 2 && fs.every(g => fset.has(g)); })) out.add(fi); }); return out; }
+  function snapVerts(o, vs, step) { vs.forEach(i => { o.verts[i] = o.verts[i].map(x => Math.round(x / step) * step); }); }
+  function uvStraighten(o, ids) { // aligne chaque îlot sur les axes U/V (rotation multiple de 90° la plus proche de l'orientation dominante des arêtes)
+    if (!o.uv) return 0; let n = 0;
+    ids.forEach(id => {
+      let sx = 0, sy = 0; o.faces.forEach((f, fi) => { if (o.isl[fi] !== id) return; f.forEach((a, i) => { const p = o.uv[fi][i], q = o.uv[fi][(i + 1) % f.length], dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy), ph = Math.atan2(dy, dx); sx += L * Math.cos(4 * ph); sy += L * Math.sin(4 * ph); }); });
+      if (Math.hypot(sx, sy) < 1e-9) return; const th = Math.atan2(sy, sx) / 4; uvTransform(o, new Set([id]), { rot: -th * 180 / Math.PI }); n++;
+    }); return n;
+  }
+  function uvAlign(o, ids, how) {
+    if (!o.uv || !ids.size) return; const boxes = new Map(); ids.forEach(i => boxes.set(i, uvIslandBox(o, new Set([i]))));
+    let T; if (ids.size > 1) { T = uvIslandBox(o, ids); } else T = { mnx: 0, mny: 0, mxx: 1, mxy: 1, cx: .5, cy: .5 };
+    ids.forEach(i => { const b = boxes.get(i); let du = 0, dv = 0;
+      if (how === 'left') du = T.mnx - b.mnx; else if (how === 'right') du = T.mxx - b.mxx; else if (how === 'top') dv = T.mxy - b.mxy; else if (how === 'bottom') dv = T.mny - b.mny; else if (how === 'ch') du = T.cx - b.cx; else if (how === 'cv') dv = T.cy - b.cy;
+      uvTransform(o, new Set([i]), { du, dv }); });
   }
 
   /* ---------- Sélection intelligente + Pont ---------- */
@@ -925,7 +1032,7 @@ const MP = (() => {
     return out;
   }
 
-  return { topoSig, islandsOf, autoSeams, unwrap, uvTransform, uvPack, uvNormalize, uvIslandBox, edgeLoop, edgeRing, bridgeEdges, bridgeFaces, bevel, loopCut, dissolveEdges, flipFaces, baseCenter, ek, deleteVerts, deleteEdges, mergeVerts, extrudeEdges, makeFace, PRIMS, faceNormal, norm3, triangulate, cleanup, extrude, deleteFaces, subdivide, weld, mirrorX, growSelection, exportFBX, exportOBJ, exportGLB };
+  return { boundaryKeys, dissolveLoose, removeEdgesClean, dissolveVerts, fillHole, relax, flattenVerts, extractFaces, combineObjs, shrinkFaces, snapVerts, uvStraighten, uvAlign, topoSig, islandsOf, autoSeams, unwrap, uvTransform, uvPack, uvNormalize, uvIslandBox, edgeLoop, edgeRing, bridgeEdges, bridgeFaces, bevel, loopCut, dissolveEdges, flipFaces, baseCenter, ek, deleteVerts, deleteEdges, mergeVerts, extrudeEdges, makeFace, PRIMS, faceNormal, norm3, triangulate, cleanup, extrude, deleteFaces, subdivide, weld, mirrorX, growSelection, exportFBX, exportOBJ, exportGLB };
 })();
 if (typeof module !== 'undefined') module.exports = MP;
 </script>
@@ -945,7 +1052,7 @@ if (typeof module !== 'undefined') module.exports = MP;
   let stepMove = .05, stepRot = 15;
   const STEPS_M = [.01, .05, .1, .25, .5, 1], STEPS_R = [5, 15, 45, 90];
   let multiHeld = false, multiLatch = false;
-  let uvSel = new Set(), checkerOn = false, uvLostShown = false;
+  let uvSel = new Set(), checkerOn = false, uvMode = false, uvPrev = null, uvCat = 'cut', gTarget = null;
   let selO = new Set(), idc = 0; const collapsed = new Set(); // selO = ids des objets sélectionnés (mode Objet)
   let history = [], future = [];
   const multiOn = () => multiHeld || multiLatch;
@@ -1091,23 +1198,30 @@ if (typeof module !== 'undefined') module.exports = MP;
   const gMove = new THREE.Group(), gRot = new THREE.Group(), gScale = new THREE.Group();
   gz.add(gMove, gRot, gScale);
   const hitList = [], sub = {}; // sub[tool+key] = groupe orientable
-  function mesh(geo, mat, y = 0) { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.renderOrder = 10; return m; }
+  function mesh(geo, mat, y = 0, ord = 10) { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.renderOrder = ord; return m; }
   function addHit(grp, geo, tool, key, y = 0) { const h = new THREE.Mesh(geo, hitM()); h.position.y = y; h.userData = { tool, key }; grp.add(h); hitList.push(h); return h; }
+  const gmD = c => new THREE.MeshBasicMaterial({ color: c, depthTest: true, transparent: true, opacity: .95 });
   ['x', 'y', 'z', 'n'].forEach(k => {
     const m = new THREE.Group(), s = new THREE.Group(), r = new THREE.Group();
-    m.add(mesh(new THREE.CylinderGeometry(.022, .022, .85), gm(COL[k]), .425), mesh(new THREE.ConeGeometry(.075, .26), gm(COL[k]), .98));
-    addHit(m, new THREE.CylinderGeometry(.17, .17, 1.2), 'move', k, .6);
-    if (k !== 'n') {
-      s.add(mesh(new THREE.CylinderGeometry(.022, .022, .8), gm(COL[k]), .4), mesh(new THREE.BoxGeometry(.18, .18, .18), gm(COL[k]), .92));
-      addHit(s, new THREE.CylinderGeometry(.17, .17, 1.2), 'scale', k, .6);
-      r.add(mesh(new THREE.TorusGeometry(.9, .022, 8, 56), gm(COL[k])));
-      addHit(r, new THREE.TorusGeometry(.9, .14, 6, 40), 'rotate', k);
+    if (k === 'n') { // flèche « normale » : plus courte, jaune, distincte des axes
+      m.add(mesh(new THREE.CylinderGeometry(.03, .03, .5), gm(0xffd23f), .4), mesh(new THREE.ConeGeometry(.08, .22), gm(0xffd23f), .76));
+      addHit(m, new THREE.CylinderGeometry(.16, .16, .95), 'move', 'n', .55);
+    } else {
+      m.add(mesh(new THREE.CylinderGeometry(.02, .02, .7), gm(COL[k]), .49), mesh(new THREE.ConeGeometry(.075, .24), gm(COL[k]), .96));
+      addHit(m, new THREE.CylinderGeometry(.16, .16, 1.0), 'move', k, .62);
+      s.add(mesh(new THREE.CylinderGeometry(.02, .02, .64), gm(COL[k]), .46), mesh(new THREE.BoxGeometry(.17, .17, .17), gm(COL[k]), .9));
+      addHit(s, new THREE.CylinderGeometry(.16, .16, 1.0), 'scale', k, .62);
+      r.add(mesh(new THREE.TorusGeometry(.9, .028, 8, 64), gmD(COL[k]), 0, 10));
+      addHit(r, new THREE.TorusGeometry(.9, .13, 6, 40), 'rotate', k);
     }
-    if (k === 'n') m.userData.dyn = true;
     sub['move' + k] = m; gMove.add(m);
     if (k !== 'n') { sub['scale' + k] = s; gScale.add(s); sub['rotate' + k] = r; gRot.add(r); }
   });
-  { const u = new THREE.Group(); u.add(mesh(new THREE.BoxGeometry(.24, .24, .24), gm(0xffffff))); addHit(u, new THREE.BoxGeometry(.4, .4, .4), 'scale', 'u'); gScale.add(u); }
+  { // poignées centrales : déplacement libre (plan écran) / échelle uniforme ; rendues au-dessus des axes
+    const c = new THREE.Group(); c.add(mesh(new THREE.SphereGeometry(.1, 16, 12), gm(0xffffff), 0, 12)); addHit(c, new THREE.SphereGeometry(.2, 8, 6), 'move', 'c'); gMove.add(c);
+    const u = new THREE.Group(); u.add(mesh(new THREE.BoxGeometry(.2, .2, .2), gm(0xffffff), 0, 12)); addHit(u, new THREE.BoxGeometry(.34, .34, .34), 'scale', 'u'); gScale.add(u);
+    const occ = new THREE.Mesh(new THREE.SphereGeometry(.89, 24, 16), new THREE.MeshBasicMaterial({ colorWrite: false })); occ.renderOrder = 9; gRot.add(occ); // masque la moitié arrière des anneaux
+  }
   const Y = new V3(0, 1, 0), Z = new V3(0, 0, 1);
   ['x', 'y', 'z'].forEach(k => { sub['move' + k].quaternion.setFromUnitVectors(Y, AXV[k]); sub['scale' + k].quaternion.setFromUnitVectors(Y, AXV[k]); sub['rotate' + k].quaternion.setFromUnitVectors(Z, AXV[k]); });
   let gizmo = null; // {p:V3, n:V3|null}
@@ -1118,7 +1232,7 @@ if (typeof module !== 'undefined') module.exports = MP;
     else { idx.forEach(i => p.add(new V3(...o.verts[i]))); p.divideScalar(idx.length); }
     let n = null;
     if (mode === 'face' && selF.size) { const s = [0, 0, 0]; selF.forEach(fi => { const f = o.faces[fi]; if (!f) return; const fn = MP.faceNormal(o, f); s[0] += fn[0]; s[1] += fn[1]; s[2] += fn[2]; }); if (Math.hypot(...s) > 1e-9) n = new V3(...MP.norm3(s)); }
-    gizmo = { p, n };
+    gizmo = { p, n, nVis: !!n && ['x', 'y', 'z'].every(k => Math.abs(n.dot(AXV[k])) < .97) };
   }
   function updateGizmo() {
     gz.visible = !!gizmo && !sheetOpen();
@@ -1126,7 +1240,7 @@ if (typeof module !== 'undefined') module.exports = MP;
     gz.position.copy(gizmo.p);
     gz.scale.setScalar(camera.position.distanceTo(gizmo.p) * .13);
     gMove.visible = tool === 'move'; gRot.visible = tool === 'rotate'; gScale.visible = tool === 'scale';
-    sub.moven.visible = !!gizmo.n;
+    sub.moven.visible = !!gizmo.nVis;
     if (gizmo.n) sub.moven.quaternion.setFromUnitVectors(Y, gizmo.n);
     gz.updateMatrixWorld(true);
   }
@@ -1139,9 +1253,9 @@ if (typeof module !== 'undefined') module.exports = MP;
   function pickGizmo(x, y) {
     if (!gizmo || !gz.visible || pop) return null;
     setRay(x, y); gz.updateMatrixWorld(true);
-    const list = hitList.filter(h => h.userData.tool === tool && (h.userData.key !== 'n' || gizmo.n));
+    const list = hitList.filter(h => h.userData.tool === tool && (h.userData.key !== 'n' || gizmo.nVis));
     const hits = ray.intersectObjects(list, false);
-    return hits.length ? hits[0].object.userData.key : null;
+    if (!hits.length) return null; const ctr = hits.find(h => h.object.userData.key === 'c' || h.object.userData.key === 'u'); return (ctr || hits[0]).object.userData.key;
   }
   const axisOf = key => key === 'n' ? gizmo.n.clone() : AXV[key].clone();
   function paramOnAxis(P, a) { // paramètre t du point de l'axe le plus proche du rayon
@@ -1160,6 +1274,7 @@ if (typeof module !== 'undefined') module.exports = MP;
     const items = ps.map(q => ({ o: q.o, idx: q.idx, base: q.idx.map(i => q.o.verts[i].slice()) })), P = gizmo.p.clone();
     gd = { key, tool, items, P, y0: e.clientY, x0: e.clientX };
     if (tool === 'scale' && key === 'u') return true;
+    if (tool === 'move' && key === 'c') { setRay(e.clientX, e.clientY); gd.pl = new THREE.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new V3()), P); const h = new V3(); if (!ray.ray.intersectPlane(gd.pl, h)) { gd = null; return false; } gd.h0 = h; return true; }
     gd.a = axisOf(key);
     setRay(e.clientX, e.clientY);
     if (tool === 'rotate') {
@@ -1176,6 +1291,10 @@ if (typeof module !== 'undefined') module.exports = MP;
       let f = Math.exp((gd.y0 - e.clientY) * .008); if (snapOn) f = Math.round(f / .05) * .05; f = Math.max(.01, f);
       eachV(b => [0, 1, 2].map(c => P.getComponent(c) + (b[c] - P.getComponent(c)) * f));
       label = `×${f.toFixed(2)}`;
+    } else if (gd.tool === 'move' && gd.key === 'c') {
+      setRay(e.clientX, e.clientY); const h = new V3(); if (!ray.ray.intersectPlane(gd.pl, h)) return; const d = h.sub(gd.h0);
+      if (snapOn) { d.x = Math.round(d.x / stepMove) * stepMove; d.y = Math.round(d.y / stepMove) * stepMove; d.z = Math.round(d.z / stepMove) * stepMove; }
+      eachV(b => [b[0] + d.x, b[1] + d.y, b[2] + d.z]); label = `${d.x.toFixed(2)} ${d.y.toFixed(2)} ${d.z.toFixed(2)}`;
     } else {
       setRay(e.clientX, e.clientY);
       if (gd.tool === 'move') {
@@ -1202,19 +1321,24 @@ if (typeof module !== 'undefined') module.exports = MP;
   let toastT;
   function toast(msg, ms = 2200) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
   const MODES = ['obj', 'vert', 'edge', 'face'];
-  const T = {
-    obj: [['colorB', '🎨', 'Couleur'], ['dup', '⧉', 'Dupliquer'], ['mirror', '⇋', 'Miroir X'], ['rep', '▥', 'Répéter'], ['smooth', '◔', 'Lisser'], ['subdiv', '▦', 'Subdiviser'], ['bevelAll', '◩', 'Biseauter tout'], ['weld', '⊕', 'Souder'], ['flipO', '⇅', 'Inverser normales'], ['ground', '⤓', 'Poser au sol'], ['center', '◎', 'Centrer XZ'], ['unwrap', '🗺', 'Déplier UV'], ['group', '▣', 'Grouper'], ['ungroup', '▢', 'Dégrouper'], ['del', '🗑', 'Supprimer']],
-    vert: [['makeFace', '▱', 'Créer face'], ['merge', '⊕', 'Fusionner'], ['alignX', '⏐', 'Aplatir X'], ['alignY', '▬', 'Aplatir Y'], ['alignZ', '⧸', 'Aplatir Z'], ['delSel', '🗑', 'Supprimer'], ['all', '▣', 'Tout'], ['none', '▢', 'Aucun']],
-    edge: [['seam', '✂', 'Marquer coupure'], ['unseam', '⌁', 'Recoller'], ['autoSeam', '✦', 'Coutures auto'], ['selLoop', '⭕', 'Sélect. boucle'], ['selRing', '⫴', 'Sélect. anneau'], ['extrudeE', '⬆', 'Extruder'], ['bridge', '⌸', 'Pont'], ['bevelE', '◩', 'Biseauter'], ['loop', '⦀', 'Couper boucle'], ['dissolve', '⌫', 'Dissoudre'], ['alignX', '⏐', 'Aplatir X'], ['alignY', '▬', 'Aplatir Y'], ['alignZ', '⧸', 'Aplatir Z'], ['delSel', '🗑', 'Supprimer'], ['all', '▣', 'Tout'], ['none', '▢', 'Aucun']],
-    face: [['extrudeF', '⬆', 'Extruder'], ['bridge', '⌸', 'Pont'], ['inset', '▢', 'Inset'], ['extrudeI', '⇪', 'Extruder séparé'], ['flipF', '⇅', 'Inverser normales'], ['grow', '⊞', 'Agrandir'], ['alignX', '⏐', 'Aplatir X'], ['alignY', '▬', 'Aplatir Y'], ['alignZ', '⧸', 'Aplatir Z'], ['delSel', '🗑', 'Supprimer'], ['all', '▣', 'Tout'], ['none', '▢', 'Aucun']]
-  };
-  const MN = { obj: 'Objet', vert: 'Sommet', edge: 'Arête', face: 'Face' };
-  let gridMode = '', gTarget = null;
+  const SHELF = [
+    { id: 'mesh', label: 'Mesh', tools: [['extrude', '⬆', 'Extruder'], ['inset', '▢', 'Inset'], ['extrudeI', '⇪', 'Extruder séparé'], ['bevel', '◩', 'Biseau'], ['bridge', '⌸', 'Pont'], ['loop', '⦀', 'Couper boucle'], ['remove', '⌫', 'Supprimer'], ['merge', '⊕', 'Fusionner'], ['makeFace', '▱', 'Créer face'], ['fill', '⬓', 'Combler trou'], ['flip', '⇅', 'Inverser normales']] },
+    { id: 'sel', label: 'Sélection', tools: [['all', '▣', 'Tout'], ['none', '▢', 'Aucun'], ['invert', '◐', 'Inverser'], ['grow', '⊞', 'Agrandir'], ['shrink', '⊟', 'Réduire'], ['selLoop', '⭕', 'Boucle'], ['selRing', '⫴', 'Anneau'], ['boundary', '◌', 'Contour']] },
+    { id: 'tools', label: 'Outils +', tools: [['alignX', '⏐', 'Aplatir X'], ['alignY', '▬', 'Aplatir Y'], ['alignZ', '⧸', 'Aplatir Z'], ['flatten', '▭', 'Aplanir'], ['relax', '≈', 'Lisser sommets'], ['snapGrid', '▦', 'Aimanter grille'], ['separate', '⇲', 'Détacher'], ['combine', '⧉', 'Combiner objets'], ['delHard', '🗑', 'Suppr. + faces']] },
+    { id: 'obj', label: 'Objet', tools: [['colorB', '🎨', 'Couleur'], ['dup', '⧉', 'Dupliquer'], ['mirror', '⇋', 'Miroir X'], ['rep', '▥', 'Répéter'], ['smooth', '◔', 'Lisser'], ['subdiv', '▦', 'Subdiviser'], ['bevelAll', '◩', 'Biseauter tout'], ['weld', '⊕', 'Souder'], ['flipO', '⇅', 'Inverser normales'], ['ground', '⤓', 'Poser au sol'], ['center', '◎', 'Centrer XZ'], ['group', '▣', 'Grouper'], ['ungroup', '▢', 'Dégrouper'], ['del', '🗑', 'Supprimer']] },
+    { id: 'uv', label: 'UV', tools: [['uvOpen', '🗺', 'Éditeur UV'], ['unwrap', '🗺', 'Déplier'], ['seam', '✂', 'Marquer coupure'], ['unseam', '⌁', 'Recoller'], ['autoSeam', '✦', 'Coutures auto']] }
+  ];
+  const MN = { obj: 'Objet', vert: 'Sommet', edge: 'Arête', face: 'Face' }, MN2 = { vert: 'sommets', edge: 'arêtes', face: 'faces' };
+  let shelfCat = 'mesh', shelfDone = false;
   function renderToolGrid() {
-    if (gridMode === mode) return; gridMode = mode;
-    $('#editTitle').textContent = 'Édition · ' + MN[mode];
-    $('#toolGrid').innerHTML = T[mode].map(([id, ic, lb]) => `<button data-tool-act="${id}" class="${['bevelE', 'bevelAll', 'extrudeE', 'extrudeF', 'loop', 'bridge', 'selLoop', 'selRing', 'seam', 'unwrap'].includes(id) ? 'hot' : ''}"><i>${ic}</i>${lb}</button>`).join('');
+    const sc = SHELF.find(c => c.id === shelfCat) || SHELF[0];
+    $('#editTitle').textContent = 'Outils · ' + MN[mode];
+    if (!shelfDone) { shelfDone = true; $('#shelfCats').innerHTML = SHELF.map(c => `<button data-cat="${c.id}">${c.label}</button>`).join(''); }
+    document.querySelectorAll('[data-cat]').forEach(b => b.classList.toggle('on', b.dataset.cat === shelfCat));
+    const key = shelfCat; if ($('#toolGrid').dataset.k === key) return; $('#toolGrid').dataset.k = key;
+    $('#toolGrid').innerHTML = sc.tools.map(([id, ic, lb]) => `<button data-tool-act="${id}"><i>${ic}</i>${lb}</button>`).join('');
   }
+  $('#shelfCats').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) { shelfCat = b.dataset.cat; renderToolGrid(); } });
   const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   function renderOutliner() {
     const vis = objects.length, tris = objects.reduce((n, o) => n + o.faces.reduce((m, f) => m + f.length - 2, 0), 0), tg = new Set(tgt());
@@ -1296,6 +1420,11 @@ if (typeof module !== 'undefined') module.exports = MP;
     cam.t.set((mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2);
     cam.dist = Math.max(3, Math.hypot(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]) * 2.2);
   }
+  const ensure = kind => {
+    if (mode === 'obj') { toast('Choisis Sommet, Arête ou Face (barre du bas)'); return false; }
+    if (mode !== kind) { convertSel(mode, kind); mode = kind; refresh(); toast(`Sélection convertie en ${MN2[kind]}`, 1300); }
+    if (!selCount()) { toast('Rien de sélectionné'); return false; } return true;
+  };
   const need = n => { if (selCount() < n) { toast(n === 1 ? 'Rien de sélectionné' : `Sélectionne au moins ${n} éléments`); return false; } return true; };
   const allEdges = o => { const s = new Set(); o.faces.forEach(f => f.forEach((a, i) => s.add(MP.ek(a, f[(i + 1) % f.length])))); return [...s]; };
   const done = () => { refresh(); save(); };
@@ -1347,13 +1476,79 @@ if (typeof module !== 'undefined') module.exports = MP;
       const o = needObj(); if (!o || !need(1)) return;
       snap(); selE = new Set(MP.extrudeEdges(o, [...selE])); tool = 'move'; done(); toast('Déplace les nouvelles arêtes avec le gizmo');
     },
-    loop() {
+    /* --- outils universels (s'adaptent au mode : conversion automatique de la sélection) --- */
+    extrude() { if (mode === 'obj') return toast('Choisis Sommet, Arête ou Face'); if (mode === 'edge') return act.extrudeE(); if (!ensure('face')) return; act.extrudeF(false); },
+    inset() { if (!ensure('face')) return; act.extrudeF(true); },
+    extrudeI() { if (!ensure('face')) return; const o = objects[sel]; snap(); [...selF].forEach(fi => MP.extrude(o, [fi])); tool = 'scale'; done(); toast('Faces extrudées séparément'); },
+    bevel() { if (mode === 'obj') return act.bevelAll(); if (!ensure('edge')) return; act.bevelE(); },
+    loop() { if (!ensure('edge')) return; act.loopCut(); },
+    remove() {
+      if (mode === 'obj') return act.del(); const o = needObj(); if (!o || !need(1)) return;
+      snap();
+      if (mode === 'face') { MP.deleteFaces(o, [...selF]); }
+      else if (mode === 'edge') { const r = MP.removeEdgesClean(o, [...selE]); toast(r.r ? `Arête supprimée · ${r.r} sommet(s) orphelin(s) retiré(s)` : 'Arête supprimée'); }
+      else { const n = MP.dissolveVerts(o, [...selV]); toast(n ? `${n} sommet(s) dissous` : 'Sommet non dissoluble (bord ou pôle)'); }
+      clearSel(); if (!o.faces.length) { objects.splice(sel, 1); sel = objects.length - 1; selO = new Set(); } done();
+    },
+    delHard() { if (mode === 'obj') return act.del(); act.delSel(); },
+    fill() {
+      if (!ensure('edge')) return; const o = needObj(); if (!o) return; snap();
+      const bk = new Set(MP.boundaryKeys(o)), keys = [...selE].filter(k => bk.has(k)); if (!keys.length) { history.pop(); syncUndo(); return toast('Sélectionne des arêtes de bord d\'un trou'); }
+      const n = MP.fillHole(o, keys); if (!n) { history.pop(); syncUndo(); return toast('Boucle de bord incomplète'); } clearSel(); done(); toast(`${n} trou(s) comblé(s)`);
+    },
+    flip() { if (mode === 'obj') return act.flipO(); if (!ensure('face')) return; act.flipF(); },
+    merge() {
+      if (!ensure('vert')) return; const o = needObj(); if (!o || !need(2)) return; snap();
+      const ni = MP.mergeVerts(o, selV); selV = ni == null ? new Set() : new Set([ni]); done(); toast('Sommets fusionnés');
+    },
+    makeFace() { if (!ensure('vert')) return; const o = needObj(); if (!o || !need(3)) return; snap(); MP.makeFace(o, [...selV], [camera.position.x, camera.position.y, camera.position.z]); done(); toast('Face créée (ordre de sélection)'); },
+    selLoop() { if (!ensure('edge')) return; const o = needObj(); if (!o || !need(1)) return; const n0 = selE.size; selE = new Set(MP.edgeLoop(o, [...selE])); refresh(); toast(selE.size > n0 ? `Boucle : ${selE.size} arêtes` : 'Pas de continuité (pôle ou bord)'); },
+    selRing() { if (!ensure('edge')) return; const o = needObj(); if (!o || !need(1)) return; const n0 = selE.size; selE = new Set(MP.edgeRing(o, [...selE])); refresh(); toast(selE.size > n0 ? `Anneau : ${selE.size} arêtes` : 'Pas d\'anneau (faces à 4 côtés requises)'); },
+    invert() {
+      if (mode === 'obj') return toast('Choisis Sommet, Arête ou Face'); const o = needObj(); if (!o) return;
+      if (mode === 'vert') { const n = new Set(); o.verts.forEach((_, i) => { if (!selV.has(i)) n.add(i); }); selV = n; }
+      else if (mode === 'face') { const n = new Set(); o.faces.forEach((_, i) => { if (!selF.has(i)) n.add(i); }); selF = n; }
+      else { const n = new Set(); allEdges(o).forEach(k => { if (!selE.has(k)) n.add(k); }); selE = n; } refresh();
+    },
+    grow() {
+      if (mode === 'obj') return toast('Choisis Sommet, Arête ou Face'); const o = needObj(); if (!o || !need(1)) return;
+      if (mode === 'face') selF = MP.growSelection(o, selF);
+      else { const V = new Set(mode === 'vert' ? selV : [...selE].flatMap(k => k.split(',').map(Number))), add = new Set(V); o.faces.forEach(f => f.forEach((a, i) => { const b = f[(i + 1) % f.length]; if (V.has(a)) add.add(b); if (V.has(b)) add.add(a); }));
+        if (mode === 'vert') selV = add; else { const n = new Set(); allEdges(o).forEach(k => { const [a, b] = k.split(',').map(Number); if (add.has(a) && add.has(b) && (V.has(a) || V.has(b))) n.add(k); }); selE = n; } }
+      refresh();
+    },
+    shrink() {
+      if (mode === 'obj') return toast('Choisis Sommet, Arête ou Face'); const o = needObj(); if (!o || !need(1)) return;
+      if (mode === 'face') selF = MP.shrinkFaces(o, selF);
+      else { const V = new Set(mode === 'vert' ? selV : [...selE].flatMap(k => k.split(',').map(Number))), keep = new Set(V), nb = new Map();
+        o.faces.forEach(f => f.forEach((a, i) => { const b = f[(i + 1) % f.length]; if (!nb.has(a)) nb.set(a, new Set()); if (!nb.has(b)) nb.set(b, new Set()); nb.get(a).add(b); nb.get(b).add(a); }));
+        V.forEach(v => { if ([...(nb.get(v) || [])].some(w => !V.has(w))) keep.delete(v); });
+        if (mode === 'vert') selV = keep; else selE = new Set([...selE].filter(k => k.split(',').every(x => keep.has(+x)))); }
+      refresh();
+    },
+    boundary() { const o = needObj(); if (!o) return; if (mode === 'obj') return toast('Choisis Sommet, Arête ou Face'); if (mode !== 'edge') { clearSel(); mode = 'edge'; } selE = new Set(MP.boundaryKeys(o)); refresh(); toast(selE.size ? `Contour : ${selE.size} arêtes` : 'Maillage fermé : pas de contour'); },
+    flatten() { const o = needObj(), idx = affected(); if (!o || !idx) return toast('Rien de sélectionné'); if (mode === 'obj') return toast('Choisis Sommet, Arête ou Face'); snap(); const ok = MP.flattenVerts(o, idx); if (!ok) { history.pop(); syncUndo(); return toast('Au moins 3 sommets'); } done(); toast('Aplani sur le plan moyen'); },
+    relax() {
+      const L = mode === 'obj' ? tgt() : (objects[sel] ? [sel] : []); if (!L.length) return needObj();
+      const sets = L.map(i => mode === 'obj' ? objects[i].verts.map((_, k) => k) : (affected() || [])); if (!sets.some(x => x.length)) return toast('Rien de sélectionné');
+      paramOp({ label: 'Lisser sommets — passes', min: 1, max: 12, step: 1, val: 2, fmt: v => v + '×', run: n => { L.forEach((i, k) => MP.relax(objects[i], sets[k], n, .5)); } });
+    },
+    snapGrid() { const L = mode === 'obj' ? tgt() : (objects[sel] ? [sel] : []); if (!L.length) return needObj(); const st = Math.max(stepMove, .01); snap(); L.forEach(i => { const o = objects[i], idx = mode === 'obj' ? o.verts.map((_, k) => k) : (affected() || []); MP.snapVerts(o, idx, st); }); done(); toast(`Sommets alignés sur la grille de ${st} m`); },
+    separate() {
+      if (!ensure('face')) return; const o = needObj(); if (!o || !need(1)) return; snap();
+      const n = MP.extractFaces(o, selF); if (!n) { history.pop(); syncUndo(); return toast('Impossible de tout détacher : garde au moins une face'); }
+      objects.push(n); ensureIds(); selO = new Set([n.id]); sel = objects.length - 1; mode = 'obj'; clearSel(); done(); toast('Faces détachées en nouvel objet');
+    },
+    combine() {
+      const L = tgt(); if (mode !== 'obj' || L.length < 2) return toast('Mode Objet + au moins 2 objets (Multi)');
+      snap(); const c = MP.combineObjs(L.map(i => objects[i])), S = new Set(L), first = L[0]; c.id = objects[first].id; objects[first] = c; objects = objects.filter((o, i) => i === first || !S.has(i)); sel = objects.indexOf(c); selO = new Set([c.id]); clearSel(); done(); toast('Objets combinés en un seul');
+    },
+    uvOpen() { enterUV(); },
+    loopCut() {
       const o = needObj(); if (!o || !need(1)) return; snap();
       const out = MP.loopCut(o, [...selE]); if (!out.length) { history.pop(); syncUndo(); return toast('Boucle impossible (faces à 4 côtés requises)'); }
       selE = new Set(out); tool = 'move'; done(); toast('Boucle ajoutée — déplace-la avec le gizmo');
     },
-    selLoop() { const o = needObj(); if (!o || !need(1)) return; const n0 = selE.size; selE = new Set(MP.edgeLoop(o, [...selE])); refresh(); toast(selE.size > n0 ? `Boucle : ${selE.size} arêtes` : 'Pas de continuité (pôle ou bord)'); },
-    selRing() { const o = needObj(); if (!o || !need(1)) return; const n0 = selE.size; selE = new Set(MP.edgeRing(o, [...selE])); refresh(); toast(selE.size > n0 ? `Anneau : ${selE.size} arêtes` : 'Pas d\'anneau (faces à 4 côtés requises)'); },
     bridge() {
       const o = needObj(); if (!o) return;
       if (mode === 'edge') {
@@ -1372,14 +1567,6 @@ if (typeof module !== 'undefined') module.exports = MP;
       if (mode === 'vert') MP.deleteVerts(o, selV); else if (mode === 'edge') MP.deleteEdges(o, selE); else MP.deleteFaces(o, [...selF]);
       clearSel(); if (!o.faces.length) { objects.splice(sel, 1); sel = objects.length - 1; } done();
     },
-    makeFace() {
-      const o = needObj(); if (!o || !need(3)) return; snap();
-      MP.makeFace(o, [...selV], [camera.position.x, camera.position.y, camera.position.z]); done(); toast('Face créée (ordre de sélection)');
-    },
-    merge() {
-      const o = needObj(); if (!o || !need(2)) return; snap();
-      const ni = MP.mergeVerts(o, selV); selV = ni == null ? new Set() : new Set([ni]); done(); toast('Sommets fusionnés');
-    },
     align(ax) {
       const o = needObj(); const idx = affected(); if (!o || !idx) return toast('Rien de sélectionné'); snap();
       const m = idx.reduce((s, i) => s + o.verts[i][ax], 0) / idx.length; idx.forEach(i => { o.verts[i][ax] = m; }); done();
@@ -1387,9 +1574,9 @@ if (typeof module !== 'undefined') module.exports = MP;
     alignX() { act.align(0); }, alignY() { act.align(1); }, alignZ() { act.align(2); },
     all() { const o = needObj(); if (!o) return; if (mode === 'vert') selV = new Set(o.verts.map((_, i) => i)); else if (mode === 'face') selF = new Set(o.faces.map((_, i) => i)); else selE = new Set(allEdges(o)); refresh(); },
     none() { clearSel(); refresh(); },
-    grow() { const o = needObj(); if (!o || !need(1)) return; selF = MP.growSelection(o, selF); refresh(); }
+    gz_unused() {}
   };
-  function runTool(id) { commitParam(); id === 'inset' ? act.extrudeF(true) : act[id](); }
+  function runTool(id) { commitParam(); if (act[id]) act[id](); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
 
   /* ---------- Valeurs numériques ---------- */
   function applyNumeric() {
@@ -1578,19 +1765,43 @@ if (typeof module !== 'undefined') module.exports = MP;
     if (!d.moved) { if (d.id < 0) { if (!multiOn()) uvSel = new Set(); } else if (multiOn()) { uvSel.has(d.id) ? uvSel.delete(d.id) : uvSel.add(d.id); } else uvSel = uvSel.size === 1 && uvSel.has(d.id) ? new Set() : new Set([d.id]); }
     else if (d.started) save(); drawUV(); };
   uvc.addEventListener('pointerup', uvUp); uvc.addEventListener('pointercancel', uvUp);
-  function uvDo(t) { const o = objects[sel]; if (!o || !o.uv) return toast('Déplie d\'abord'); const ids = uvSel.size ? uvSel : null; if (!ids && t !== 'all') return toast('Touche un îlot dans la fenêtre UV'); snap(); MP.uvTransform(o, ids || new Set(o.isl), t); refresh(); save(); }
-  document.querySelectorAll('[data-uv]').forEach(b => b.addEventListener('click', () => {
-    commitParam(); const k = b.dataset.uv, o = objects[sel];
-    if (k === 'unwrap') { if (!o) return toast('Sélectionne un objet'); act.unwrap(); return; }
-    if (k === 'checker') { checkerOn = !checkerOn; b.classList.toggle('on', checkerOn); if (checkerOn && o && !o.uv) toast('Déplie l\'objet pour voir le damier'); refresh(); return; }
-    if (!o) return toast('Sélectionne un objet');
-    if (k === 'pack') { if (!o.uv) return toast('Déplie d\'abord'); snap(); MP.uvPack(o); refresh(); save(); }
-    else if (k === 'norm') { if (!o.uv) return toast('Déplie d\'abord'); snap(); MP.uvNormalize(o); refresh(); save(); }
-    else if (k === 'clear') act.uvClear();
-    else if (k === 'rot') uvDo({ rot: 90 }); else if (k === 'big') uvDo({ sc: 1.25 }); else if (k === 'small') uvDo({ sc: .8 });
+  function uvDo(t) { const o = objects[sel]; if (!o || !o.uv) return toast('Déplie d\'abord'); if (!uvSel.size) return toast('Touche un îlot dans la fenêtre UV'); snap(); MP.uvTransform(o, uvSel, t); refresh(); save(); }
+  const UVSHELF = {
+    cut: { label: 'Couper', tools: [['seam', '✂', 'Marquer coupure'], ['unseam', '⌁', 'Recoller'], ['autoSeam', '✦', 'Coutures auto'], ['selSeams', '◉', 'Voir coutures'], ['selLoop', '⭕', 'Boucle'], ['selRing', '⫴', 'Anneau'], ['uvClear', '✕', 'Effacer coutures/UV']] },
+    unfold: { label: 'Déplier', tools: [['unwrap', '🗺', 'Déplier'], ['straighten', '⟂', 'Straighten UV'], ['pack', '⊞', 'Empaqueter'], ['norm', '⤢', 'Normaliser'], ['uvClear', '✕', 'Effacer UV']] },
+    islands: { label: 'Îlots', tools: [['uvall', '▣', 'Tout sél.'], ['uvnone', '▢', 'Aucun'], ['rot', '⟳', '+90°'], ['rotn', '⟲', '−90°'], ['big', '＋', 'Agrandir'], ['small', '－', 'Réduire'], ['fu', '⇋', 'Miroir U'], ['fv', '⇅', 'Miroir V']] },
+    align: { label: 'Aligner', tools: [['left', '⇤', 'Gauche'], ['right', '⇥', 'Droite'], ['top', '⤒', 'Haut'], ['bottom', '⤓', 'Bas'], ['ch', '↔', 'Centre H'], ['cv', '↕', 'Centre V']] }
+  };
+  function renderUVShelf() {
+    $('#uvCats').innerHTML = Object.entries(UVSHELF).map(([k, v]) => `<button data-uvcat="${k}" class="${k === uvCat ? 'on' : ''}">${v.label}</button>`).join('');
+    $('#uvTools').innerHTML = UVSHELF[uvCat].tools.map(([id, ic, lb]) => `<button data-uvact="${id}"><i>${ic}</i>${lb}</button>`).join('');
+  }
+  function uvAct(k) {
+    commitParam(); const o = objects[sel]; if (!o) return toast('Sélectionne un objet');
+    if (['seam', 'unseam', 'autoSeam', 'selLoop', 'selRing', 'unwrap', 'uvClear'].includes(k)) return act[k]();
+    if (k === 'selSeams') { selE = new Set(o.seams || []); mode = 'edge'; refresh(); return toast(selE.size ? `${selE.size} coutures sélectionnées` : 'Aucune couture'); }
+    if (!o.uv) return toast('Déplie d\'abord');
+    if (k === 'pack') { snap(); MP.uvPack(o); refresh(); save(); }
+    else if (k === 'norm') { snap(); MP.uvNormalize(o); refresh(); save(); }
+    else if (k === 'straighten') { snap(); const n = MP.uvStraighten(o, [...(uvSel.size ? uvSel : new Set(o.isl))]); refresh(); save(); toast(`${n} îlot(s) redressé(s)`); }
+    else if (k === 'uvall') { uvSel = new Set(o.isl); drawUV(); } else if (k === 'uvnone') { uvSel = new Set(); drawUV(); }
+    else if (k === 'rot') uvDo({ rot: 90 }); else if (k === 'rotn') uvDo({ rot: -90 }); else if (k === 'big') uvDo({ sc: 1.25 }); else if (k === 'small') uvDo({ sc: .8 });
     else if (k === 'fu') uvDo({ flipU: true }); else if (k === 'fv') uvDo({ flipV: true });
-    else if (k === 'all') { if (o.uv) { uvSel = new Set(o.isl); drawUV(); } }
-  }));
+    else if (['left', 'right', 'top', 'bottom', 'ch', 'cv'].includes(k)) { if (!uvSel.size) return toast('Touche un îlot dans la fenêtre UV'); snap(); MP.uvAlign(o, uvSel, k); refresh(); save(); }
+  }
+  function enterUV() {
+    commitParam(); if (!objects[sel]) return toast('Sélectionne un objet d\'abord');
+    uvPrev = { mode, tab }; if (mode !== 'edge') { clearSel(); mode = 'edge'; } uvMode = true; tab = 'uv'; uvSel = new Set();
+    document.body.classList.add('uvl'); document.querySelectorAll('.pane').forEach(p => p.hidden = p.id !== 'p_uv'); $('#drawer').hidden = false; $('#drawer').classList.add('uv');
+    renderUVShelf(); refresh(); setTimeout(() => { resize(); drawUV(); }, 30);
+  }
+  function exitUV() {
+    uvMode = false; document.body.classList.remove('uvl'); const pm = uvPrev ? uvPrev.mode : 'obj'; tab = null; if (mode !== pm) { clearSel(); mode = pm; } setTab('edit'); refresh(); setTimeout(resize, 30);
+  }
+  $('#uvExit').onclick = exitUV;
+  $('#uvCats').addEventListener('click', e => { const b = e.target.closest('[data-uvcat]'); if (b) { uvCat = b.dataset.uvcat; renderUVShelf(); } });
+  $('#uvTools').addEventListener('click', e => { const b = e.target.closest('[data-uvact]'); if (b) { uvAct(b.dataset.uvact); b.blur(); } });
+  $('#uvChk').addEventListener('click', e => { checkerOn = !checkerOn; e.currentTarget.classList.toggle('on', checkerOn); const o = objects[sel]; if (checkerOn && o && !o.uv) toast('Déplie l\'objet pour voir le damier'); refresh(); });
 
   /* ---------- Branchements ---------- */
   $('#undo').onclick = () => { commitParam(); undo(); }; $('#redo').onclick = () => { commitParam(); redo(); };
@@ -1603,7 +1814,7 @@ if (typeof module !== 'undefined') module.exports = MP;
   $('#add').onclick = () => openSheet('sAdd');
   document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
   document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => { tool = b.dataset.tool; if (tab === 'xform') numDefault(); updateUI(); }));
-  document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+  document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => b.dataset.tab === 'uv' ? enterUV() : setTab(b.dataset.tab)));
   $('#toolGrid').addEventListener('click', e => { const b = e.target.closest('[data-tool-act]'); if (b) runTool(b.dataset.toolAct); });
   $('#applyN').onclick = applyNumeric; $('#resetN').onclick = numDefault;
   $('#snapB').onclick = () => { snapOn = !snapOn; updateUI(); };
@@ -1654,7 +1865,7 @@ if (typeof module !== 'undefined') module.exports = MP;
   // PWA : service worker (hors-ligne) + bouton Partager prioritaire sur iOS
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   if (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) { $('#dl').classList.remove('on'); $('#sh').classList.add('on'); $('#dl').before($('#sh')); }
-  window.__mp = { setSelE: k => { selE = new Set(k); refresh(); }, setSelF: f => { selF = new Set(f); refresh(); }, get uvSel() { return [...uvSel]; }, setChecker: v => { checkerOn = v; refresh(); }, drawUV,  setSel: (f) => { selF = new Set(f); refresh(); }, runTool, paramOp, setTab, get pop() { return pop; }, applyNumeric, get objects() { return objects; }, act, addPrim, setMode, tap, get sel() { return { mode, selV: [...selV], selE: [...selE], selF: [...selF] }; }, get gizmo() { return gizmo; }, camera, pickGizmo, gz, setTool: t => { tool = t; updateUI(); }, setMulti: v => { multiLatch = v; updateUI(); } };
+  window.__mp = { enterUV, exitUV, uvAct,  setSelE: k => { selE = new Set(k); refresh(); }, setSelF: f => { selF = new Set(f); refresh(); }, get uvSel() { return [...uvSel]; }, setChecker: v => { checkerOn = v; refresh(); }, drawUV,  setSel: (f) => { selF = new Set(f); refresh(); }, runTool, paramOp, setTab, get pop() { return pop; }, applyNumeric, get objects() { return objects; }, act, addPrim, setMode, tap, get sel() { return { mode, selV: [...selV], selE: [...selE], selF: [...selF] }; }, get gizmo() { return gizmo; }, camera, pickGizmo, gz, setTool: t => { tool = t; updateUI(); }, setMulti: v => { multiLatch = v; updateUI(); } };
 })();
 </script>
 </body></html>
